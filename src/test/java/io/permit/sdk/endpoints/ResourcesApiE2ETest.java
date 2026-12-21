@@ -1,7 +1,10 @@
 package io.permit.sdk.endpoints;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import com.google.gson.Gson;
 import com.google.gson.internal.LinkedTreeMap;
+
 import io.permit.sdk.Permit;
 import io.permit.sdk.PermitE2ETestBase;
 import io.permit.sdk.api.PermitApiError;
@@ -16,9 +19,6 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.stream.Collectors;
 
-import static org.junit.jupiter.api.Assertions.*;
-
-
 public class ResourcesApiE2ETest extends PermitE2ETestBase {
     private static final String DOCUMENT_KEY = "document";
     private static final String FOLDER_KEY = "folder";
@@ -31,32 +31,27 @@ public class ResourcesApiE2ETest extends PermitE2ETestBase {
         // resource actions
         HashMap<String, ActionBlockEditable> actions = new HashMap<>();
         actions.put("create", new ActionBlockEditable());
-        actions.put("read", new ActionBlockEditable().withName("Read").withDescription("Read Action"));
+        actions.put(
+                "read", new ActionBlockEditable().withName("Read").withDescription("Read Action"));
         actions.put("update", new ActionBlockEditable());
         actions.put("delete", new ActionBlockEditable());
 
         // create document resource
-        documentData = ((
-            new ResourceCreate("document", "Document", actions)
-        )
-            .withUrn("prn:gdrive:document")
-            .withDescription("google drive document")
-        );
+        documentData =
+                ((new ResourceCreate("document", "Document", actions))
+                        .withUrn("prn:gdrive:document")
+                        .withDescription("google drive document"));
 
         // create folder resource
-        folderData = ((
-                new ResourceCreate("folder", "Folder", new HashMap<>())
-        )
-                .withUrn("prn:gdrive:folder")
-                .withDescription("google drive folder")
-        );
+        folderData =
+                ((new ResourceCreate("folder", "Folder", new HashMap<>()))
+                        .withUrn("prn:gdrive:folder")
+                        .withDescription("google drive folder"));
 
-        duplicateData = ((
-                new ResourceCreate("document", "Document2", actions)
-        )
-                .withUrn("prn:gdrive:document2")
-                .withDescription("google drive document2")
-        );
+        duplicateData =
+                ((new ResourceCreate("document", "Document2", actions))
+                        .withUrn("prn:gdrive:document2")
+                        .withDescription("google drive document2"));
     }
 
     void cleanup() {
@@ -109,22 +104,35 @@ public class ResourcesApiE2ETest extends PermitE2ETestBase {
             assertEquals(resources.length, originalLength + 1);
 
             logger.info("verify can find new resource in the new list");
-            assertTrue(Arrays.stream(resources).map(r -> r.key).collect(Collectors.toList()).contains(documentData.key));
+            assertTrue(
+                    Arrays.stream(resources)
+                            .map(r -> r.key)
+                            .collect(Collectors.toList())
+                            .contains(documentData.key));
 
             logger.info("get non existing resource -> 404");
-            PermitApiError notFoundError = assertThrows(PermitApiError.class, () -> {
-                permit.api.resources.get("group");
-            });
+            PermitApiError notFoundError =
+                    assertThrows(
+                            PermitApiError.class,
+                            () -> {
+                                permit.api.resources.get("group");
+                            });
             assertEquals(notFoundError.getMessage(), "Got error status code: 404");
             assertEquals(notFoundError.getResponseCode(), 404);
-            LinkedTreeMap error = notFoundError.getErrorObject();
+            LinkedTreeMap<?, ?> error = notFoundError.getErrorObject();
             assertEquals(error.get("error_code"), "NOT_FOUND");
-            assertTrue(error.get("message").toString().startsWith("The requested data could not be found"));
+            assertTrue(
+                    error.get("message")
+                            .toString()
+                            .startsWith("The requested data could not be found"));
 
             logger.info("create existing resource -> 409");
-            PermitApiError duplicateError = assertThrows(PermitApiError.class, () -> {
-                permit.api.resources.create(duplicateData);
-            });
+            PermitApiError duplicateError =
+                    assertThrows(
+                            PermitApiError.class,
+                            () -> {
+                                permit.api.resources.create(duplicateData);
+                            });
             assertEquals(duplicateError.getResponseCode(), 409);
 
             logger.info("create empty resource");
@@ -146,11 +154,11 @@ public class ResourcesApiE2ETest extends PermitE2ETestBase {
                     new ResourceUpdate()
                             .withDescription("wat")
                             .withActions(
-                                    new HashMap<String, ActionBlockEditable>() {{
-                                        put("pick", new ActionBlockEditable());
-                                    }}
-                            )
-            );
+                                    new HashMap<String, ActionBlockEditable>() {
+                                        {
+                                            put("pick", new ActionBlockEditable());
+                                        }
+                                    }));
 
             logger.info("get after update");
             ResourceRead updatedFolder = permit.api.resources.get(folderData.key);
@@ -179,14 +187,16 @@ public class ResourcesApiE2ETest extends PermitE2ETestBase {
             assertEquals(resources3.length, originalLength);
 
             logger.info("Verify deleted resource cannot be deleted again");
-            PermitApiError exception = assertThrows(PermitApiError.class, () -> {
-                permit.api.roles.delete(FOLDER_KEY);
-            });
+            PermitApiError exception =
+                    assertThrows(
+                            PermitApiError.class,
+                            () -> {
+                                permit.api.roles.delete(FOLDER_KEY);
+                            });
             assertEquals(exception.getResponseCode(), 404);
         } catch (IOException | PermitApiError | PermitContextError e) {
             fail("got error: " + e);
-        }
-        finally {
+        } finally {
             cleanup();
         }
     }

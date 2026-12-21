@@ -4,8 +4,10 @@ import com.google.gson.Gson;
 import com.google.gson.internal.LinkedTreeMap;
 
 public class PermitApiError extends Exception {
-    final private int responseCode;
-    final private String rawResponse;
+    private static final long serialVersionUID = -3777622252205130519L;
+
+    private final int responseCode;
+    private final String rawResponse;
 
     public PermitApiError(String s, int responseCode, String responseString) {
         super(s);
@@ -13,11 +15,17 @@ public class PermitApiError extends Exception {
         this.rawResponse = responseString;
     }
 
-    public int getResponseCode() { return responseCode; }
+    public int getResponseCode() {
+        return responseCode;
+    }
 
-    public String getRawResponse() { return rawResponse; }
+    public String getRawResponse() {
+        return rawResponse;
+    }
 
-    public LinkedTreeMap getErrorObject () {
-        return (new Gson()).fromJson(rawResponse, LinkedTreeMap.class);
+    // Existing 2.x callers may assign the result to differently parameterized maps.
+    @SuppressWarnings("rawtypes")
+    public LinkedTreeMap getErrorObject() {
+        return new Gson().fromJson(rawResponse, LinkedTreeMap.class);
     }
 }

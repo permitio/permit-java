@@ -1,0 +1,96 @@
+name: Build and test the SDK
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash --noprofile --norc -euo pipefail {0}
+
+jobs:
+  test:
+    name: Build, check and pack
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Validate the Gradle wrapper
+        uses: gradle/actions/wrapper-validation@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '25.0.5+100000002.0.LTS'
+          verify-signature: true
+      - name: Validate the release version and ancestry
+        if: github.event_name == 'release'
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          RELEASE_PRERELEASE: ${{ github.event.release.prerelease }}
+        run: bash .github/scripts/check-release.sh
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .github/scripts/package.json
+          package-manager-cache: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        env:
+          npm_config_ignore_scripts: 'true'
+        with:
+          package_json_file: .github/scripts/package.json
+          run_install: false
+      - name: Audit the complete Gradle lockfile
+        run: |
+          bash .github/scripts/install-osv.sh
+          bash .github/scripts/audit.sh "$RUNNER_TEMP/osv.json"
+      - name: Audit and install locked workflow tools
+        working-directory: .github/scripts
+        run: |
+          pnpm audit --audit-level=low
+          pnpm install --frozen-lockfile --ignore-scripts
+      - name: Build the SDK and run offline tests, lint and Javadoc checks
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          args=()
+          if [[ $GITHUB_EVENT_NAME == release ]]; then
+            args+=("-PreleaseVersion=$RELEASE_TAG")
+          fi
+          ./gradlew --no-daemon --warning-mode fail clean check javadoc stage "${args[@]}"
+          git diff --exit-code -- gradle.lockfile gradle/verification-metadata.xml
+      - name: Check test execution and coverage
+        env:
+          COVERAGE_BASE: ${{ github.event.pull_request.base.sha }}
+        run: bash .github/scripts/check-tests.sh
+      - name: Run pre-commit checks
+        run: .github/scripts/node_modules/.bin/prek run --all-files --show-diff-on-failure
+      - name: Test workflow logic
+        run: pnpm --dir .github/scripts test
+      - name: Retain test results and coverage
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: offline-test-results
+          path: |
+            build/test-results/test/*.xml
+            build/reports/jacoco/test/jacocoTestReport.xml
+          retention-days: 7
+          if-no-files-found: error
+          overwrite: true
+      - name: Inspect staged jars, check coordinates and build the dependency inventory
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: bash .github/scripts/stage.sh
+      - name: Save the checked release package
+        if: github.event_name == 'release'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: candidate
+          path: ${{ runner.temp }}/candidate
+          if-no-files-found: error
+          retention-days: 14
+          overwrite: true

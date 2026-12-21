@@ -2,9 +2,7 @@ package io.permit.sdk;
 
 import java.util.ArrayList;
 
-/**
- * The {@code PermitConfig} class represents the configuration for the Permit SDK.
- */
+/** The {@code PermitConfig} class represents the configuration for the Permit SDK. */
 public class PermitConfig {
     // main config vars
     private final String token;
@@ -31,13 +29,21 @@ public class PermitConfig {
     private final Boolean useDefaultTenantIfEmpty;
     private PermitContext context;
     public final String version;
-    private final static String defaultVersion = "unknown";
+    private static final String defaultVersion = "unknown";
+
+    private static String normalizeBaseUrl(String value) {
+        int end = value.length();
+        while (end > 0 && value.charAt(end - 1) == '/') {
+            end--;
+        }
+        return value.substring(0, end);
+    }
 
     private PermitConfig(Builder builder) {
         this.token = builder.token;
-        this.pdp = builder.pdp;
-        this.opa = builder.opa;
-        this.apiUrl = builder.apiUrl;
+        this.pdp = normalizeBaseUrl(builder.pdp);
+        this.opa = normalizeBaseUrl(builder.opa);
+        this.apiUrl = normalizeBaseUrl(builder.apiUrl);
         this.debugMode = builder.debugMode;
         this.logLevel = builder.logLevel;
         this.logLabel = builder.logLabel;
@@ -65,8 +71,8 @@ public class PermitConfig {
     }
 
     /**
-     * Returns the configured URL of the Permit REST API.
-     * Unless you are an enterprise Permit user, it's unlikely you need to change the default (api.permit.io).
+     * Returns the configured URL of the Permit REST API. Unless you are an enterprise Permit user,
+     * it's unlikely you need to change the default (api.permit.io).
      *
      * @return The URL of the Permit REST API.
      */
@@ -75,7 +81,8 @@ public class PermitConfig {
     }
 
     /**
-     * Returns the URL of the Policy Decision Point (PDP) used to evaluate authorization queries (i.e: permission checks).
+     * Returns the URL of the Policy Decision Point (PDP) used to evaluate authorization queries
+     * (i.e: permission checks).
      *
      * @return The PDP URL.
      */
@@ -84,7 +91,8 @@ public class PermitConfig {
     }
 
     /**
-     * Returns the URL of the OPA Inside Policy Decision Point (PDP) used to evaluate authorization queries (i.e: permission checks).
+     * Returns the URL of the OPA Inside Policy Decision Point (PDP) used to evaluate authorization
+     * queries (i.e: permission checks).
      *
      * @return The OPA URL.
      */
@@ -92,7 +100,7 @@ public class PermitConfig {
         return opa;
     }
 
-     /**
+    /**
      * Returns whether the Permit SDK is in debug mode.
      *
      * @return {@code true} if debug mode is enabled, {@code false} otherwise.
@@ -120,11 +128,10 @@ public class PermitConfig {
     }
 
     /**
-     * Returns the timeout policy for facts synchronization.
-     * When proxy_facts_via_pdp is enabled, this determines what happens when the facts synchronization timeout is reached.
-     * Values can be:
-     * * IGNORE - Respond immediately when data update did not apply within the timeout period
-     * * FAIL - Respond with 424 status code when data update did not apply within the timeout period
+     * Returns the timeout policy for facts synchronization. When proxy_facts_via_pdp is enabled,
+     * this determines what happens when the facts synchronization timeout is reached. Values can
+     * be: * IGNORE - Respond immediately when data update did not apply within the timeout period *
+     * FAIL - Respond with 424 status code when data update did not apply within the timeout period
      *
      * @return The facts synchronization timeout policy, or null if not set.
      */
@@ -149,7 +156,7 @@ public class PermitConfig {
     public String getLogLabel() {
         return logLabel;
     }
-    
+
     /**
      * Returns whether the log output should be in JSON format.
      *
@@ -165,6 +172,7 @@ public class PermitConfig {
      * @return {@code true} if auto-mapping is enabled, {@code false} otherwise.
      * @deprecated
      */
+    @Deprecated
     public Boolean isAutoMappingEnabled() {
         return autoMappingEnable;
     }
@@ -175,6 +183,7 @@ public class PermitConfig {
      * @return The list of ignored URL prefixes.
      * @deprecated
      */
+    @Deprecated
     public ArrayList<String> getAutoMappingIgnoredUrlPrefixes() {
         return autoMappingIgnoredUrlPrefixes;
     }
@@ -185,13 +194,14 @@ public class PermitConfig {
      * @return {@code true} if auto-mapping is in review mode, {@code false} otherwise.
      * @deprecated
      */
+    @Deprecated
     public Boolean getAutoMappingReviewMode() {
         return autoMappingReviewMode;
     }
 
     /**
-     * Returns the key of the default tenant used for permission checks if a tenant
-     * is not specified (or known) for the resource provided to permit.check().
+     * Returns the key of the default tenant used for permission checks if a tenant is not specified
+     * (or known) for the resource provided to permit.check().
      *
      * @return The key of the tenant configured as the default tenant.
      */
@@ -202,18 +212,19 @@ public class PermitConfig {
     /**
      * Returns whether the default tenant should be used if the resource tenant is not specified.
      *
-     * @return {@code true} if the default tenant should be used as fallback, {@code false} otherwise.
+     * @return {@code true} if the default tenant should be used as fallback, {@code false}
+     *     otherwise.
      */
     public Boolean shouldUseDefaultTenantIfEmpty() {
         return useDefaultTenantIfEmpty;
     }
 
     /**
-     * Returns the scope in which API objects are referenced for the SDK API methods.
-     * A scope can be: the entire workspace, a specific project, or a specific environment.
-     * Most API methods require an environment scope (e.g: in order to create a role you
-     * need to know in which environment to place it), but some methods can work in higher
-     * scopes (for example: creating a project can be done with a workspace-level scope).
+     * Returns the scope in which API objects are referenced for the SDK API methods. A scope can
+     * be: the entire workspace, a specific project, or a specific environment. Most API methods
+     * require an environment scope (e.g: in order to create a role you need to know in which
+     * environment to place it), but some methods can work in higher scopes (for example: creating a
+     * project can be done with a workspace-level scope).
      *
      * @return The default context for permission checks.
      */
@@ -224,10 +235,10 @@ public class PermitConfig {
     /**
      * Sets the scope context for the API key used by the SDK.
      *
-     * You can only set a scope that is larger than the one granted by the API key.
-     * E.g: if the API key is a project-level API key - you can select an org-level scope
-     * or a project-level scope (because both are known from the API key), but you cannot
-     * set an environment-level scope.
+     * <p>You can only set a scope that is larger than the one granted by the API key. E.g: if the
+     * API key is a project-level API key - you can select an org-level scope or a project-level
+     * scope (because both are known from the API key), but you cannot set an environment-level
+     * scope.
      *
      * @param context The Permit context to be set.
      */
@@ -236,7 +247,8 @@ public class PermitConfig {
     }
 
     /**
-     * The {@code Builder} class provides a builder interface for constructing {@code PermitConfig} objects.
+     * The {@code Builder} class provides a builder interface for constructing {@code PermitConfig}
+     * objects.
      */
     public static class Builder {
         // main config vars
@@ -266,7 +278,8 @@ public class PermitConfig {
         private PermitContext context;
 
         /**
-         * Constructs a new instance of the {@code Builder} class with the specified token (API Key).
+         * Constructs a new instance of the {@code Builder} class with the specified token (API
+         * Key).
          *
          * @param token The token (API Key) for the Permit configuration.
          */
@@ -286,7 +299,7 @@ public class PermitConfig {
             return this;
         }
 
-          /**
+        /**
          * Configures the Policy Decision Point (PDP) address.
          *
          * @param opa The PDP address to be set.
@@ -320,7 +333,8 @@ public class PermitConfig {
         }
 
         /**
-         * Configures whether the SDK should proxy facts via the PDP API instead of using the default Permit REST API.
+         * Configures whether the SDK should proxy facts via the PDP API instead of using the
+         * default Permit REST API.
          *
          * @param proxyFactsViaPdp The proxy facts via PDP mode to be set.
          * @return The updated {@code Builder} object.
@@ -342,11 +356,11 @@ public class PermitConfig {
         }
 
         /**
-         * Sets the timeout policy for facts synchronization.
-         * This determines what happens when the facts synchronization timeout is reached.
-         * 
-         * @param factsSyncTimeoutPolicy The facts synchronization timeout policy to be set.
-         *                               Must be "ignore" or "fail".
+         * Sets the timeout policy for facts synchronization. This determines what happens when the
+         * facts synchronization timeout is reached.
+         *
+         * @param factsSyncTimeoutPolicy The facts synchronization timeout policy to be set. Must be
+         *     "ignore" or "fail".
          * @return This Builder instance.
          * @throws IllegalArgumentException If the policy value is not "ignore" or "fail".
          */
@@ -355,18 +369,20 @@ public class PermitConfig {
                 this.factsSyncTimeoutPolicy = null;
             } else {
                 try {
-                    this.factsSyncTimeoutPolicy = FactsSyncTimeoutPolicy.fromString(factsSyncTimeoutPolicy);
+                    this.factsSyncTimeoutPolicy =
+                            FactsSyncTimeoutPolicy.fromString(factsSyncTimeoutPolicy);
                 } catch (IllegalArgumentException e) {
-                    throw new IllegalArgumentException("factsSyncTimeoutPolicy must be either 'ignore' or 'fail'", e);
+                    throw new IllegalArgumentException(
+                            "factsSyncTimeoutPolicy must be either 'ignore' or 'fail'", e);
                 }
             }
             return this;
         }
 
         /**
-         * Sets the timeout policy for facts synchronization.
-         * This determines what happens when the facts synchronization timeout is reached.
-         * 
+         * Sets the timeout policy for facts synchronization. This determines what happens when the
+         * facts synchronization timeout is reached.
+         *
          * @param policy The facts synchronization timeout policy to be set.
          * @return This Builder instance.
          */
@@ -400,7 +416,8 @@ public class PermitConfig {
         /**
          * Sets whether the SDK log output should be in JSON format.
          *
-         * @param logAsJson {@code true} if log output should be in JSON format, {@code false} otherwise.
+         * @param logAsJson {@code true} if log output should be in JSON format, {@code false}
+         *     otherwise.
          * @return The updated {@code Builder} object.
          */
         public Builder withLogAsJson(Boolean logAsJson) {
@@ -411,10 +428,12 @@ public class PermitConfig {
         /**
          * Returns whether auto mapping of urls to resources is enabled in the Permit configuration.
          *
-         * @param autoMappingEnable {@code true} if auto-mapping is enabled, {@code false} otherwise.
+         * @param autoMappingEnable {@code true} if auto-mapping is enabled, {@code false}
+         *     otherwise.
          * @return The updated {@code Builder} object.
          * @deprecated
          */
+        @Deprecated
         public Builder withAutoMappingEnable(Boolean autoMappingEnable) {
             this.autoMappingEnable = autoMappingEnable;
             return this;
@@ -427,7 +446,9 @@ public class PermitConfig {
          * @return The updated {@code Builder} object.
          * @deprecated
          */
-        public Builder withAutoMappingIgnoredUrlPrefixes(ArrayList<String> autoMappingIgnoredUrlPrefixes) {
+        @Deprecated
+        public Builder withAutoMappingIgnoredUrlPrefixes(
+                ArrayList<String> autoMappingIgnoredUrlPrefixes) {
             this.autoMappingIgnoredUrlPrefixes = autoMappingIgnoredUrlPrefixes;
             return this;
         }
@@ -435,10 +456,12 @@ public class PermitConfig {
         /**
          * Sets whether auto URL mapping is in review mode.
          *
-         * @param autoMappingReviewMode {@code true} if auto-mapping is in review mode, {@code false} otherwise.
+         * @param autoMappingReviewMode {@code true} if auto-mapping is in review mode, {@code
+         *     false} otherwise.
          * @return The updated {@code Builder} object.
          * @deprecated
          */
+        @Deprecated
         public Builder withAutoMappingReviewMode(Boolean autoMappingReviewMode) {
             this.autoMappingReviewMode = autoMappingReviewMode;
             return this;
@@ -456,10 +479,11 @@ public class PermitConfig {
         }
 
         /**
-         * Sets whether the default tenant should be used if a tenant
-         * is not specified for the permission check resource parameter.
+         * Sets whether the default tenant should be used if a tenant is not specified for the
+         * permission check resource parameter.
          *
-         * @param useDefaultTenantIfEmpty {@code true} if the default tenant should be used if no tenant was specified, {@code false} otherwise.
+         * @param useDefaultTenantIfEmpty {@code true} if the default tenant should be used if no
+         *     tenant was specified, {@code false} otherwise.
          * @return The updated {@code Builder} object.
          */
         public Builder withUseDefaultTenantIfEmpty(Boolean useDefaultTenantIfEmpty) {
@@ -470,10 +494,10 @@ public class PermitConfig {
         /**
          * Sets the scope context for the API key used by the SDK.
          *
-         * You can only set a scope that is larger than the one granted by the API key.
-         * E.g: if the API key is a project-level API key - you can select an org-level scope
-         * or a project-level scope (because both are known from the API key), but you cannot
-         * set an environment-level scope.
+         * <p>You can only set a scope that is larger than the one granted by the API key. E.g: if
+         * the API key is a project-level API key - you can select an org-level scope or a
+         * project-level scope (because both are known from the API key), but you cannot set an
+         * environment-level scope.
          *
          * @param context The Permit context to be set.
          * @return The updated {@code Builder} object.
@@ -485,7 +509,7 @@ public class PermitConfig {
 
         /**
          * builds a PermitConfig instance from the builder configuration.
-         * 
+         *
          * @return The instance of the {@code PermitConfig} object.
          */
         public PermitConfig build() {

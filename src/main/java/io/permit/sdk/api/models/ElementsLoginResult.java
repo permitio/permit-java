@@ -2,6 +2,7 @@ package io.permit.sdk.api.models;
 
 import com.google.gson.annotations.Expose;
 import com.google.gson.annotations.SerializedName;
+
 import io.permit.sdk.openapi.models.EmbeddedLoginRequestOutput;
 
 import java.util.HashMap;

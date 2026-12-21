@@ -1,9 +1,9 @@
 package io.permit.sdk.enforcement;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
 
 import io.permit.sdk.openapi.models.UserRoleCreate;
+
+import java.util.HashMap;
+import java.util.List;
 
 public class User {
     private String key;

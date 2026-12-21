@@ -1,0 +1,19 @@
+{
+  "results": [
+    {
+      "source": {
+        "path": "gradle.lockfile",
+        "type": "lockfile"
+      },
+      "packages": [
+        {
+          "package": {
+            "name": "org.example:Example.Client",
+            "version": "1.0.0",
+            "ecosystem": "Maven"
+          }
+        }
+      ]
+    }
+  ]
+}

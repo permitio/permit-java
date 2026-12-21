@@ -2,10 +2,8 @@ package io.permit.sdk.enforcement;
 
 import java.util.HashMap;
 
-/**
- * The {@code UserPermissionsOPA} class represents all the objects a user can access.
- */
-final public class UserPermissionsOpa {
+/** The {@code UserPermissionsOPA} class represents all the objects a user can access. */
+public final class UserPermissionsOpa {
     private String decisionId;
     private HashMap<String, ObjectPermissions> result;
 

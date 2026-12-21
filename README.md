@@ -1,15 +1,20 @@
-![Java.png](imgs/Java.png)
-# Java SDK for Permit.io
+# Permit.io Java SDK
 
-Java SDK for interacting with the Permit.io full-stack permissions platform.
+Use the Java SDK to check whether a user can perform an action on a resource. The client
+asks your Permit policy decision point (PDP) for each authorization decision. It can also
+sync users, assign roles and manage resources through the Permit API.
 
-## Overview
+[Maven Central][central] · [Examples](#run-the-examples) · [Javadoc][javadoc] ·
+[Changelog](CHANGELOG.md) · [Upgrading](MIGRATION.md)
 
-This guide will walk you through the steps of installing the Permit.io Java SDK and integrating it into your code.
+## Install
 
-## Installation
+The examples use the published `io.permit:permit-sdk-java:2.2.5` artifact. Choose the
+dependency declaration for your build tool. Use Maven Central as your repository.
 
-For [Maven](https://maven.apache.org/) projects, use:
+### Maven
+
+Add this dependency to `pom.xml`.
 
 ```xml
 <dependency>
@@ -19,136 +24,136 @@ For [Maven](https://maven.apache.org/) projects, use:
 </dependency>
 ```
 
-For [Gradle](https://gradle.org/) projects, configure `permit-sdk-java` as a dependency in your `build.gradle` file:
+### Gradle
+
+In `build.gradle` with the Groovy DSL, use
 
 ```groovy
 dependencies {
-    // ...
-
     implementation 'io.permit:permit-sdk-java:2.2.5'
 }
 ```
 
-## Usage
+In `build.gradle.kts` with the Kotlin DSL, use
 
-### Initializing the SDK
+```kotlin
+dependencies {
+    implementation("io.permit:permit-sdk-java:2.2.5")
+}
+```
 
-To init the SDK, you need to create a new Permit client with the API key you got from the Permit.io dashboard.
+## Check a permission
 
-First we will create a new `PermitConfig` object so we can pass it to the Permit client.
+Suppose Alice wants to read a report. Create a `document` resource with a `read` action in
+your [Permit dashboard][dashboard]. Give a role that permission, then assign the role to
+a test user with key `alice` in the `default` tenant.
 
-Second, we will create a new `Permit` client with the `PermitConfig` object we created.
+Run a PDP for that environment and supply the environment API key through your server's
+secret manager. The example reads `PERMIT_API_KEY` and uses `PDP_URL` when present.
+Use a trusted HTTPS URL for a remote PDP. The local default is `http://localhost:7766`.
+
+Save this example as `DocumentAccess.java` in your application and run its `main` method.
 
 ```java
 import io.permit.sdk.Permit;
 import io.permit.sdk.PermitConfig;
-
-// This line initializes the SDK and connects your Java app
-// to the Permit.io PDP container you've set up in the previous step.
-Permit permit = new Permit(
-    new PermitConfig.Builder("[YOUR_API_KEY]")
-        // in production, you might need to change this url to fit your deployment
-        .withPdpAddress("http://localhost:7766")
-        // optionally, if you wish to get more debug messages to your log, set this to true
-        .withDebugMode(false)
-        .build()
-    );
-```
-
-### Checking permissions
-
-To check permissions using our `permit.check()` method, you will have to create User and Resource models as input to the permission check.
-The models are located in ``
-
-Follow the example below:
-
-```java
+import io.permit.sdk.api.PermitApiError;
 import io.permit.sdk.enforcement.Resource;
 import io.permit.sdk.enforcement.User;
-import io.permit.sdk.Permit;
+import java.io.IOException;
 
-boolean permitted = permit.check(
-    // building the user object using User.fromString()
-    // the user key (this is the unique identifier of the user in the permission system).
-    User.fromString("[USER KEY]"),
-    // the action key (string)
-    "create",
-    // the resource object, can be initialized from string if the "default" tenant is used.
-    Resource.fromString("document")
-);
+public final class DocumentAccess {
+    public static void main(String[] args) throws IOException, PermitApiError {
+        String key = System.getenv("PERMIT_API_KEY");
+        if (key == null || key.trim().isEmpty()) {
+            throw new IllegalStateException("Set PERMIT_API_KEY before running the example");
+        }
 
-if (permitted) {
-  System.out.println("User is PERMITTED to create a document in the 'default' tenant");
-} else {
-  System.out.println("User is NOT PERMITTED to create a document in the 'default' tenant");
+        String pdp = System.getenv().getOrDefault("PDP_URL", "http://localhost:7766");
+        Permit permit = new Permit(new PermitConfig.Builder(key).withPdpAddress(pdp).build());
+        boolean allowed = permit.check(
+            User.fromString("alice"), "read", Resource.fromString("document")
+        );
+        System.out.println(allowed ? "Allowed" : "Denied");
+    }
 }
 ```
 
-A more complicated example (passing attributes on the user object, using an explicit tenant in the resource):
+Expect `Allowed` after the PDP syncs. Remove the test role and repeat the check. Expect
+`Denied` unless another rule grants access. In an application, reuse the client and derive
+the user key from the authenticated session. Only return protected data when the check
+returns `true`. If a request fails, keep the data protected while handling the exception.
+
+### Specify a tenant and attributes
+
+Use the builders to pass a resource key, tenant and attributes. This checks a single
+document in the `engineering` tenant. The department should come from trusted application
+data. Passing an attribute to a check does not update the user's stored record.
 
 ```java
-import io.permit.sdk.enforcement.Resource;
-import io.permit.sdk.enforcement.User;
-import java.util.HashMap;
-
-
-HashMap<String, Object> userAttributes = new HashMap<>();
-userAttributes.put("age", Integer.valueOf(20));
-userAttributes.put("favorite_color", "yellow");
-
-boolean permitted = permit.check(
-    // building the user object using the User.Builder class
-    new User.Builder("[USER KEY]").withAttributes(userAttributes).build(),
-    // the action key (string)
-    "create",
-    // building the resource object using the Resource.Builder in order to pass an explicit tenant key: "awesome-inc"
-    new Resource.Builder("document").withTenant("awesome-inc").build()
-);
-
-if (permitted) {
-  System.out.println("User is PERMITTED to create a document in the 'awesome-inc' tenant");
-} else {
-  System.out.println("User is NOT PERMITTED to create a document in the 'awesome-inc' tenant");
-}
+java.util.HashMap<String, Object> attributes = new java.util.HashMap<>();
+attributes.put("department", "engineering");
+User alice = new User.Builder("alice").withAttributes(attributes).build();
+Resource report = new Resource.Builder("document")
+    .withKey("report-7")
+    .withTenant("engineering")
+    .build();
+boolean canReadReport = permit.check(alice, "read", report);
 ```
 
-### Syncing users
+### Sync a user
 
-When the user first logins, and after you check if he authenticated successfully (i.e: **by checking the JWT access token**) -
-you need to declare the user in the permission system so you can run `permit.check()` on that user.
-
-To declare (or "sync") a user in the Permit.io API, use the `permit.api.users.sync()` method.
-
-Follow the example below:
+After authentication, use the same stable user key for synchronization and permission
+checks. This call **creates or updates the user** in the configured Permit environment.
 
 ```java
-import io.permit.sdk.api.models.CreateOrUpdateResult;
-import io.permit.sdk.enforcement.User;
-
-HashMap<String, Object> userAttributes = new HashMap<>();
-userAttributes.put("age", Integer.valueOf(50));
-userAttributes.put("fav_color", "red");
-
-CreateOrUpdateResult<UserRead> result = permit.api.users.sync(
-    (new User.Builder("auth0|elon"))
-        .withEmail("elonmusk@tesla.com")
-        .withFirstName("Elon")
-        .withLastName("Musk")
-        .withAttributes(userAttributes)
-        .build()
-);
-UserRead user = result.getResult();
-assertTrue(result.wasCreated());
+User account = new User.Builder("alice").withEmail("alice@example.com").build();
+boolean created = permit.api.users.sync(account).wasCreated();
 ```
 
-Most params to UserCreates are optional, and only the unique user key is needed. This is valid:
+A successful update returns `false` from `wasCreated()`. Handle `PermitContextError` as well as
+`IOException` and `PermitApiError` when syncing. The [user sync example][sync] shows how to
+use the result. Synchronization and role assignment are separate operations.
 
-```java
-CreateOrUpdateResult<UserRead> result = permit.api.users.sync(new UserCreate("[USER KEY]"));
+## Run the examples
+
+From a source checkout, use JDK 25 and the included Gradle wrapper. The examples read
+`PERMIT_API_KEY` and accept an optional `PDP_URL`. Use a disposable environment for writes.
+
+| Example                                           | Command                             |
+| ------------------------------------------------- | ----------------------------------- |
+| [Check a permission in the default tenant][basic] | `./gradlew basicPermissionCheck`    |
+| [Use attributes and a tenant][advanced]           | `./gradlew advancedPermissionCheck` |
+| [Create or update a test user][sync]              | `./gradlew syncUser`                |
+
+The SDK and examples target Java 8 bytecode. Building from source uses a newer JDK for
+the test and formatting tools.
+
+## Test and browse the API
+
+The default tests use local fixtures. They require no API key or running PDP.
+
+```sh
+./gradlew test
+./gradlew test --tests 'io.permit.sdk.examples.*'
+./gradlew javadoc
 ```
 
-## Javadoc reference
+Open `build/docs/javadoc/index.html` for the current checkout. For version 2.2.5,
+start with [Permit][permit] for authorization methods and [PermitConfig][config] for
+client settings. See the [complete Javadoc][javadoc] for additional APIs.
 
-To view the javadoc reference, [click here](https://javadoc.io/doc/io.permit/permit-sdk-java/latest/index.html).
+For setup, formatting and OpenAPI generation, see [Contributing](CONTRIBUTING.md).
+Read the [Permit documentation][docs], [report a bug][issues] or
+[report a security issue privately](SECURITY.md). Licensed under [Apache 2.0](LICENSE).
 
-It's easiest to start with the root [Permit](https://javadoc.io/doc/io.permit/permit-sdk-java/latest/io/permit/sdk/Permit.html) class.
+[central]: https://central.sonatype.com/artifact/io.permit/permit-sdk-java/2.2.5
+[dashboard]: https://app.permit.io/
+[docs]: https://docs.permit.io/
+[issues]: https://github.com/permitio/permit-java/issues
+[javadoc]: https://javadoc.io/doc/io.permit/permit-sdk-java/2.2.5/index.html
+[permit]: https://javadoc.io/doc/io.permit/permit-sdk-java/2.2.5/io/permit/sdk/Permit.html
+[config]: https://javadoc.io/doc/io.permit/permit-sdk-java/2.2.5/io/permit/sdk/PermitConfig.html
+[basic]: examples/src/main/java/io/permit/sdk/examples/BasicPermissionCheckExample.java
+[advanced]: examples/src/main/java/io/permit/sdk/examples/AdvancedPermissionCheckExample.java
+[sync]: examples/src/main/java/io/permit/sdk/examples/UserSyncExample.java

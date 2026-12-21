@@ -1,6 +1,9 @@
 package io.permit.sdk.endpoints;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import com.google.gson.Gson;
+
 import io.permit.sdk.Permit;
 import io.permit.sdk.PermitE2ETestBase;
 import io.permit.sdk.api.PermitApiError;
@@ -13,9 +16,6 @@ import org.junit.jupiter.api.Test;
 import java.io.IOException;
 import java.util.*;
 import java.util.stream.Collectors;
-
-import static org.junit.jupiter.api.Assertions.*;
-
 
 public class ConditionSetsE2ETest extends PermitE2ETestBase {
     private static final String DOCUMENT_KEY = "document";
@@ -30,9 +30,12 @@ public class ConditionSetsE2ETest extends PermitE2ETestBase {
     private static ConditionSetRuleCreate ruleData;
 
     private static HashMap<String, Object> getUsersetConditions() {
-        HashMap<String, Integer> ageCondition = new HashMap<String, Integer>() {{
-            put("greater-than", 30);
-        }};
+        HashMap<String, Integer> ageCondition =
+                new HashMap<String, Integer>() {
+                    {
+                        put("greater-than", 30);
+                    }
+                };
 
         HashMap<String, HashMap<String, Integer>> attributeRef = new HashMap<>();
         attributeRef.put("user.age", ageCondition);
@@ -47,9 +50,12 @@ public class ConditionSetsE2ETest extends PermitE2ETestBase {
     }
 
     private static HashMap<String, Object> getResourcesetConditions() {
-        HashMap<String, Boolean> privateCondition = new HashMap<String, Boolean>() {{
-            put("equals", false);
-        }};
+        HashMap<String, Boolean> privateCondition =
+                new HashMap<String, Boolean>() {
+                    {
+                        put("equals", false);
+                    }
+                };
 
         HashMap<String, HashMap<String, Boolean>> attributeRef = new HashMap<>();
         attributeRef.put("resource.private", privateCondition);
@@ -68,41 +74,37 @@ public class ConditionSetsE2ETest extends PermitE2ETestBase {
         // resource actions
         HashMap<String, ActionBlockEditable> actions = new HashMap<>();
         actions.put("create", new ActionBlockEditable());
-        actions.put("read", new ActionBlockEditable().withName("Read").withDescription("Read Action"));
+        actions.put(
+                "read", new ActionBlockEditable().withName("Read").withDescription("Read Action"));
         actions.put("update", new ActionBlockEditable());
         actions.put("delete", new ActionBlockEditable());
         actions.put("sign", new ActionBlockEditable());
 
         // resource attributes
         HashMap<String, AttributeBlockEditable> attributes = new HashMap<>();
-        AttributeBlockEditable privateAttr = new AttributeBlockEditable()
-                .withType(AttributeType.BOOL)
-                .withDescription("whether the document is private");
+        AttributeBlockEditable privateAttr =
+                new AttributeBlockEditable()
+                        .withType(AttributeType.BOOL)
+                        .withDescription("whether the document is private");
         attributes.put("private", privateAttr);
 
         // create document resource
-        documentData = ((
-            new ResourceCreate("document", "Document", actions)
-        )
-            .withUrn("prn:gdrive:document")
-            .withDescription("google drive document")
-            .withAttributes(attributes)
-        );
+        documentData =
+                ((new ResourceCreate("document", "Document", actions))
+                        .withUrn("prn:gdrive:document")
+                        .withDescription("google drive document")
+                        .withAttributes(attributes));
 
         // condition sets data
-        usersetData = ((
-            new ConditionSetCreate(USERSET_KEY, "Users over 30")
-        )
-            .withType(ConditionSetType.USERSET)
-            .withConditions(getUsersetConditions())
-        );
+        usersetData =
+                ((new ConditionSetCreate(USERSET_KEY, "Users over 30"))
+                        .withType(ConditionSetType.USERSET)
+                        .withConditions(getUsersetConditions()));
 
-        resourcesetData = ((
-            new ConditionSetCreate(RESOURCESET_KEY, "Private Docs")
-        )
-            .withType(ConditionSetType.RESOURCESET)
-            .withConditions(getResourcesetConditions())
-        );
+        resourcesetData =
+                ((new ConditionSetCreate(RESOURCESET_KEY, "Private Docs"))
+                        .withType(ConditionSetType.RESOURCESET)
+                        .withConditions(getResourcesetConditions()));
 
         ruleData = new ConditionSetRuleCreate(USERSET_KEY, DOCUMENT_KEY + ":sign", RESOURCESET_KEY);
     }
@@ -159,14 +161,17 @@ public class ConditionSetsE2ETest extends PermitE2ETestBase {
 
             logger.info("verify can find new resource in the new list");
             ResourceRead[] resources = permit.api.resources.list();
-            assertTrue(Arrays.stream(resources).map(r -> r.key).collect(Collectors.toList()).contains(documentData.key));
+            assertTrue(
+                    Arrays.stream(resources)
+                            .map(r -> r.key)
+                            .collect(Collectors.toList())
+                            .contains(documentData.key));
 
             logger.info("Create User.age attribute");
             try {
                 permit.api.resourceAttributes.create(
                         USER_RESOURCE_KEY,
-                        new ResourceAttributeCreate("age", AttributeType.NUMBER)
-                );
+                        new ResourceAttributeCreate("age", AttributeType.NUMBER));
             } catch (PermitApiError e) {
                 if (e.getResponseCode() != 409) {
                     fail("got error while creating User.age attribute: " + e);
@@ -181,7 +186,8 @@ public class ConditionSetsE2ETest extends PermitE2ETestBase {
             assertEquals(userset.name, usersetData.name);
             assertEquals(userset.description, usersetData.description);
 
-            ConditionSetRead resourceset = permit.api.conditionSets.create(resourcesetData.withResourceId(document.id));
+            ConditionSetRead resourceset =
+                    permit.api.conditionSets.create(resourcesetData.withResourceId(document.id));
             assertNotNull(resourceset);
             assertNotNull(resourceset.id);
             assertEquals(resourceset.key, resourcesetData.key);
@@ -190,8 +196,16 @@ public class ConditionSetsE2ETest extends PermitE2ETestBase {
 
             logger.info("Getting condition set list");
             ConditionSetRead[] conditionSets = permit.api.conditionSets.list();
-            assertTrue(Arrays.stream(conditionSets).map(c -> c.key).collect(Collectors.toList()).contains(USERSET_KEY));
-            assertTrue(Arrays.stream(conditionSets).map(c -> c.key).collect(Collectors.toList()).contains(RESOURCESET_KEY));
+            assertTrue(
+                    Arrays.stream(conditionSets)
+                            .map(c -> c.key)
+                            .collect(Collectors.toList())
+                            .contains(USERSET_KEY));
+            assertTrue(
+                    Arrays.stream(conditionSets)
+                            .map(c -> c.key)
+                            .collect(Collectors.toList())
+                            .contains(RESOURCESET_KEY));
 
             logger.info("Create condition set rules");
             ConditionSetRuleRead rule = permit.api.conditionSetRules.create(ruleData);
@@ -208,12 +222,8 @@ public class ConditionSetsE2ETest extends PermitE2ETestBase {
             logger.info("Delete objects...");
             try {
                 permit.api.conditionSetRules.delete(
-                    new ConditionSetRuleRemove(
-                        rule.userSet,
-                        rule.permission,
-                        rule.resourceSet
-                    )
-                );
+                        new ConditionSetRuleRemove(
+                                rule.userSet, rule.permission, rule.resourceSet));
             } catch (PermitApiError e) {
                 fail("got error: " + e);
             }
@@ -235,8 +245,7 @@ public class ConditionSetsE2ETest extends PermitE2ETestBase {
 
         } catch (IOException | PermitApiError | PermitContextError e) {
             fail("got error: " + e);
-        }
-        finally {
+        } finally {
             cleanup();
         }
     }

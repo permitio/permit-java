@@ -5,26 +5,24 @@ import io.permit.sdk.api.PermitContextChangeError;
 /**
  * The {@code PermitContext} class represents the context for Permit API calls.
  *
- * Since the Permit API hierarchy is deeply nested, it is less convenient to specify
- * the full object hierarchy in every request.
+ * <p>Since the Permit API hierarchy is deeply nested, it is less convenient to specify the full
+ * object hierarchy in every request.
  *
- * For example, in order to list roles, the user needs to specify the (id or key) of the:
- * - the org
- * - the project
- * - then environment
- * in which the roles are located under.
+ * <p>For example, in order to list roles, the user needs to specify the (id or key) of the: - the
+ * org - the project - then environment in which the roles are located under.
  *
- * Instead, the SDK can "remember" the current context and "auto-complete" the details
- * from that context.
+ * <p>Instead, the SDK can "remember" the current context and "auto-complete" the details from that
+ * context.
  *
- * We then get this kind of experience:
+ * <p>We then get this kind of experience:
+ *
  * <pre>{@code
  * permit.api.roles.list();
  * }</pre>
  *
- * We can only run this function if the current context already knows the org, project,
- * and environment that we want to run under, and that is why in this example the api
- * method assumes we are running under an {@link ApiContextLevel#ENVIRONMENT} context.
+ * We can only run this function if the current context already knows the org, project, and
+ * environment that we want to run under, and that is why in this example the api method assumes we
+ * are running under an {@link ApiContextLevel#ENVIRONMENT} context.
  */
 public class PermitContext {
     private ApiKeyLevel apiKeyLevel;
@@ -89,6 +87,7 @@ public class PermitContext {
      * @deprecated replaced with {@link PermitContext#getPermittedAccessLevel}
      * @return The API key access level.
      */
+    @Deprecated
     public ApiKeyLevel getApiKeyLevel() {
         return apiKeyLevel;
     }
@@ -142,7 +141,8 @@ public class PermitContext {
      * Sets the current context of the SDK to a specific organization.
      *
      * @param org The organization uuid.
-     * @throws PermitContextChangeError If the SDK context cannot be set due to insufficient API Key permissions.
+     * @throws PermitContextChangeError If the SDK context cannot be set due to insufficient API Key
+     *     permissions.
      */
     public void setOrganizationLevelContext(String org) throws PermitContextChangeError {
         verifyCanAccessOrg(org);
@@ -155,9 +155,10 @@ public class PermitContext {
     /**
      * Sets the current context of the SDK to a specific project within an organization.
      *
-     * @param org     The organization uuid.
+     * @param org The organization uuid.
      * @param project The project uuid.
-     * @throws PermitContextChangeError If the SDK context cannot be set due to insufficient API Key permissions.
+     * @throws PermitContextChangeError If the SDK context cannot be set due to insufficient API Key
+     *     permissions.
      */
     public void setProjectLevelContext(String org, String project) throws PermitContextChangeError {
         verifyCanAccessProject(org, project);
@@ -168,14 +169,17 @@ public class PermitContext {
     }
 
     /**
-     * Sets the current context of the SDK to a specific environment within an organization and project.
+     * Sets the current context of the SDK to a specific environment within an organization and
+     * project.
      *
-     * @param org         The organization uuid.
-     * @param project     The project uuid.
+     * @param org The organization uuid.
+     * @param project The project uuid.
      * @param environment The environment uuid.
-     * @throws PermitContextChangeError If the SDK context cannot be set due to insufficient API Key permissions.
+     * @throws PermitContextChangeError If the SDK context cannot be set due to insufficient API Key
+     *     permissions.
      */
-    public void setEnvironmentLevelContext(String org, String project, String environment) throws PermitContextChangeError {
+    public void setEnvironmentLevelContext(String org, String project, String environment)
+            throws PermitContextChangeError {
         verifyCanAccessEnvironment(org, project, environment);
         this.contextLevel = ApiContextLevel.ENVIRONMENT;
         this.org = org;
@@ -186,34 +190,37 @@ public class PermitContext {
     private void verifyCanAccessOrg(String org) throws PermitContextChangeError {
         if (!org.equals(permittedOrganization)) {
             throw new PermitContextChangeError(
-                    "You cannot set an SDK context with org '" + org +
-                            "' due to insufficient API Key permissions"
-            );
+                    "You cannot set an SDK context with org '"
+                            + org
+                            + "' due to insufficient API Key permissions");
         }
     }
 
-    private void verifyCanAccessProject(String org, String project) throws PermitContextChangeError {
+    private void verifyCanAccessProject(String org, String project)
+            throws PermitContextChangeError {
         verifyCanAccessOrg(org);
         if (permittedProject != null && !project.equals(permittedProject)) {
             throw new PermitContextChangeError(
-                    "You cannot set an SDK context with project '" + project +
-                            "' due to insufficient API Key permissions"
-            );
+                    "You cannot set an SDK context with project '"
+                            + project
+                            + "' due to insufficient API Key permissions");
         }
     }
 
-    private void verifyCanAccessEnvironment(String org, String project, String environment) throws PermitContextChangeError {
+    private void verifyCanAccessEnvironment(String org, String project, String environment)
+            throws PermitContextChangeError {
         verifyCanAccessProject(org, project);
         if (permittedEnvironment != null && !environment.equals(permittedEnvironment)) {
             throw new PermitContextChangeError(
-                    "You cannot set an SDK context with environment '" + environment +
-                            "' due to insufficient API Key permissions"
-            );
+                    "You cannot set an SDK context with environment '"
+                            + environment
+                            + "' due to insufficient API Key permissions");
         }
     }
 
     /**
-     * The {@code Builder} class provides a builder interface for constructing {@code PermitContext} objects.
+     * The {@code Builder} class provides a builder interface for constructing {@code PermitContext}
+     * objects.
      */
     public static class Builder {
 
@@ -223,10 +230,10 @@ public class PermitContext {
         private String environment;
 
         /**
-         * Constructs a new instance of the {@code Builder} class.
-         * The initial API key level is set to the placeholder value {@link ApiKeyLevel#WAIT_FOR_INIT}.
-         * The first API call that will be invoked will trigger a context check for the API key and this
-         * context will be stored in the SDK configuration for future API calls.
+         * Constructs a new instance of the {@code Builder} class. The initial API key level is set
+         * to the placeholder value {@link ApiKeyLevel#WAIT_FOR_INIT}. The first API call that will
+         * be invoked will trigger a context check for the API key and this context will be stored
+         * in the SDK configuration for future API calls.
          */
         public Builder() {
             this.contextLevel = ApiContextLevel.WAIT_FOR_INIT;
@@ -236,10 +243,10 @@ public class PermitContext {
         }
 
         /**
-         * Sets the organization (workspace) for the Permit context.
-         * The project and environment will be reset to {@code null},
-         * and the API key level will be set to {@link ApiKeyLevel#ORGANIZATION_LEVEL_API_KEY}.
-         * 
+         * Sets the organization (workspace) for the Permit context. The project and environment
+         * will be reset to {@code null}, and the API key level will be set to {@link
+         * ApiKeyLevel#ORGANIZATION_LEVEL_API_KEY}.
+         *
          * @param org The organization to be set.
          * @return The updated {@code Builder} object.
          */
@@ -252,11 +259,10 @@ public class PermitContext {
         }
 
         /**
-         * Sets the project for the Permit context.
-         * The environment will be reset to {@code null},
+         * Sets the project for the Permit context. The environment will be reset to {@code null},
          * and the API key level will be set to {@link ApiKeyLevel#PROJECT_LEVEL_API_KEY}.
          *
-         * @param org     The parent organization of the project.
+         * @param org The parent organization of the project.
          * @param project The project to be set.
          * @return The updated {@code Builder} object.
          */
@@ -269,11 +275,11 @@ public class PermitContext {
         }
 
         /**
-         * Sets the environment for the Permit context.
-         * The API key level will be set to {@link ApiKeyLevel#ENVIRONMENT_LEVEL_API_KEY}.
+         * Sets the environment for the Permit context. The API key level will be set to {@link
+         * ApiKeyLevel#ENVIRONMENT_LEVEL_API_KEY}.
          *
-         * @param org         The parent organization of the environment.
-         * @param project     The parent project of the environment.
+         * @param org The parent organization of the environment.
+         * @param project The parent project of the environment.
          * @param environment The environment to be set.
          * @return The updated {@code Builder} object.
          */
@@ -287,7 +293,7 @@ public class PermitContext {
 
         /**
          * builds a PermitContext instance from the builder configuration.
-         * 
+         *
          * @return The instance of the {@code PermitContext} object.
          */
         public PermitContext build() {

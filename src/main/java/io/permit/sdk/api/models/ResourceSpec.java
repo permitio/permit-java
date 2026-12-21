@@ -8,7 +8,11 @@ public class ResourceSpec {
     private HashMap<String, Object> attributes;
     private HashMap<String, ActionSpec> actions = new HashMap<>();
 
-    public ResourceSpec(String type, String description, HashMap<String, Object> attributes, HashMap<String, ActionSpec> actions) {
+    public ResourceSpec(
+            String type,
+            String description,
+            HashMap<String, Object> attributes,
+            HashMap<String, ActionSpec> actions) {
         this.type = type;
         this.description = description;
         this.attributes = attributes;

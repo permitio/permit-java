@@ -1,14 +1,15 @@
 package io.permit.sdk.enforcement;
 
-import java.io.IOException;
-import java.util.List;
-
 import io.permit.sdk.api.PermitApiError;
 import io.permit.sdk.util.Context;
 
+import java.io.IOException;
+import java.util.List;
+
 public interface IEnforcerApi {
     /**
-     * Checks if a `user` is authorized to perform an `action` on a `resource` within the specified context.
+     * Checks if a `user` is authorized to perform an `action` on a `resource` within the specified
+     * context.
      *
      * @param user The user object representing the user.
      * @param action The action to be performed on the resource.
@@ -18,10 +19,12 @@ public interface IEnforcerApi {
      * @throws PermitApiError if an error occurs while sending the authorization request to the PDP.
      * @throws IOException if could not read the content of the returned http response.
      */
-    boolean check(User user, String action, Resource resource, Context context) throws IOException, PermitApiError;
+    boolean check(User user, String action, Resource resource, Context context)
+            throws IOException, PermitApiError;
 
     /**
-     * Checks if a `user` is authorized to perform an `action` on a `resource` without additional context
+     * Checks if a `user` is authorized to perform an `action` on a `resource` without additional
+     * context
      *
      * @param user The user object representing the user.
      * @param action The action to be performed on the resource.
@@ -33,9 +36,9 @@ public interface IEnforcerApi {
     boolean check(User user, String action, Resource resource) throws IOException, PermitApiError;
 
     /**
-     * Performs a permission check on a (resource, action) pair that are represented by an HTTP endpoint.
-     * The resource and actions are extracted from the HTTP url and method.
-     * A tenant must be provided to determine the scope of the permission check.
+     * Performs a permission check on a (resource, action) pair that are represented by an HTTP
+     * endpoint. The resource and actions are extracted from the HTTP url and method. A tenant must
+     * be provided to determine the scope of the permission check.
      *
      * @param user The user object representing the user.
      * @param httpMethod the HTTP method the user is calling, typically determines the action.
@@ -45,13 +48,13 @@ public interface IEnforcerApi {
      * @throws PermitApiError if an error occurs while sending the authorization request to the PDP.
      * @throws IOException if could not read the content of the returned http response.
      */
-    boolean checkUrl(User user, String httpMethod, String url, String tenant) throws IOException, PermitApiError;
+    boolean checkUrl(User user, String httpMethod, String url, String tenant)
+            throws IOException, PermitApiError;
 
     /**
-     * Performs a permission check on a (resource, action) pair that are represented by an HTTP endpoint.
-     * The resource and actions are extracted from the HTTP url and method.
-     * A tenant must be provided to determine the scope of the permission check.
-     * Receives additional context
+     * Performs a permission check on a (resource, action) pair that are represented by an HTTP
+     * endpoint. The resource and actions are extracted from the HTTP url and method. A tenant must
+     * be provided to determine the scope of the permission check. Receives additional context
      *
      * @param user The user object representing the user.
      * @param httpMethod the HTTP method the user is calling, typically determines the action.
@@ -62,45 +65,53 @@ public interface IEnforcerApi {
      * @throws PermitApiError if an error occurs while sending the authorization request to the PDP.
      * @throws IOException if could not read the content of the returned http response.
      */
-    boolean checkUrl(User user, String httpMethod, String url, String tenant, Context context) throws IOException, PermitApiError;
+    boolean checkUrl(User user, String httpMethod, String url, String tenant, Context context)
+            throws IOException, PermitApiError;
 
     /**
      * Runs multiple permission checks in a single HTTP Request (Bulk Check).
      *
      * @param checks The check requests, each containing user, action, resource and context.
-     * @return array containing `true` if the user is authorized, `false` otherwise for each check request.
+     * @return array containing `true` if the user is authorized, `false` otherwise for each check
+     *     request.
      * @throws PermitApiError if an error occurs while sending the authorization request to the PDP.
      * @throws IOException if could not read the content of the returned http response.
      */
     boolean[] bulkCheck(List<CheckQuery> checks) throws IOException, PermitApiError;
 
     /**
-     * Checks if a `user` is authorized to perform an `action` on a `resource` (with `context`) across all tenants.
-     * Returns only tenants in which the action is allowed for this user, including the tenant attributes.
-     *
-     * @param user     The user object representing the user.
-     * @param action   The action to be performed on the resource.
-     * @param resource The resource object representing the resource.
-     * @param context  The context object representing the context in which the action is performed.
-     * @return List of TenantDetails objects, representing the tenants in which the action is allowed.
-     * @throws PermitApiError if an error occurs while sending the authorization request to the PDP.
-     * @throws IOException if could not read the content of the returned http response.
-     */
-    List<TenantDetails> checkInAllTenants(User user, String action, Resource resource, Context context) throws IOException, PermitApiError;
-
-    /**
-     * Checks if a `user` is authorized to perform an `action` on a `resource` across all tenants,
-     * without additional context. Returns only tenants in which the action is allowed for this user,
+     * Checks if a `user` is authorized to perform an `action` on a `resource` (with `context`)
+     * across all tenants. Returns only tenants in which the action is allowed for this user,
      * including the tenant attributes.
      *
      * @param user The user object representing the user.
      * @param action The action to be performed on the resource.
      * @param resource The resource object representing the resource.
-     * @return List of TenantDetails objects, representing the tenants in which the action is allowed.
+     * @param context The context object representing the context in which the action is performed.
+     * @return List of TenantDetails objects, representing the tenants in which the action is
+     *     allowed.
      * @throws PermitApiError if an error occurs while sending the authorization request to the PDP.
      * @throws IOException if could not read the content of the returned http response.
      */
-    List<TenantDetails> checkInAllTenants(User user, String action, Resource resource) throws IOException, PermitApiError;
+    List<TenantDetails> checkInAllTenants(
+            User user, String action, Resource resource, Context context)
+            throws IOException, PermitApiError;
+
+    /**
+     * Checks if a `user` is authorized to perform an `action` on a `resource` across all tenants,
+     * without additional context. Returns only tenants in which the action is allowed for this
+     * user, including the tenant attributes.
+     *
+     * @param user The user object representing the user.
+     * @param action The action to be performed on the resource.
+     * @param resource The resource object representing the resource.
+     * @return List of TenantDetails objects, representing the tenants in which the action is
+     *     allowed.
+     * @throws PermitApiError if an error occurs while sending the authorization request to the PDP.
+     * @throws IOException if could not read the content of the returned http response.
+     */
+    List<TenantDetails> checkInAllTenants(User user, String action, Resource resource)
+            throws IOException, PermitApiError;
 
     /**
      * list all the permissions granted to a user (by default in all tenants and for all objects).
@@ -110,7 +121,8 @@ public interface IEnforcerApi {
      * @throws PermitApiError if an error occurs while sending the authorization request to the PDP.
      * @throws IOException if could not read the content of the returned http response.
      */
-    UserPermissions getUserPermissions(GetUserPermissionsQuery input) throws IOException, PermitApiError;
+    UserPermissions getUserPermissions(GetUserPermissionsQuery input)
+            throws IOException, PermitApiError;
 
     /**
      * list all the permissions granted to a user (by default in all tenants and for all objects).
@@ -120,24 +132,28 @@ public interface IEnforcerApi {
      * @throws PermitApiError if an error occurs while sending the authorization request to the PDP.
      * @throws IOException if could not read the content of the returned http response.
      */
-    UserPermissions getUserPermissionsFromOPA(GetUserPermissionsQuery input) throws IOException, PermitApiError;
+    UserPermissions getUserPermissionsFromOPA(GetUserPermissionsQuery input)
+            throws IOException, PermitApiError;
 
     /**
      * list all the tenants the user is associated with.
      *
      * @param user The user object representing the user.
-     * @param context  additional context to OPA
-     * @return List of TenantDetails objects, representing the tenants in which the action is allowed.
+     * @param context additional context to OPA
+     * @return List of TenantDetails objects, representing the tenants in which the action is
+     *     allowed.
      * @throws PermitApiError if an error occurs while sending the authorization request to the PDP.
      * @throws IOException if could not read the content of the returned http response.
      */
-    List<TenantDetails> getUserTenants(User user, Context context) throws IOException, PermitApiError;
+    List<TenantDetails> getUserTenants(User user, Context context)
+            throws IOException, PermitApiError;
 
     /**
      * list all the tenants the user is associated with.
      *
      * @param user The user object representing the user.
-     * @return List of TenantDetails objects, representing the tenants in which the action is allowed.
+     * @return List of TenantDetails objects, representing the tenants in which the action is
+     *     allowed.
      * @throws PermitApiError if an error occurs while sending the authorization request to the PDP.
      * @throws IOException if could not read the content of the returned http response.
      */

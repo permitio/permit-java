@@ -1,14 +1,15 @@
 package io.permit.sdk.api;
 
 import io.permit.sdk.PermitConfig;
+
 import okhttp3.Interceptor;
 import okhttp3.Request;
 import okhttp3.Response;
 
-import java.io.IOException;
-
 import org.jetbrains.annotations.NotNull;
 import org.slf4j.Logger;
+
+import java.io.IOException;
 
 public class HttpLoggingInterceptor implements Interceptor {
     private final Logger logger;
@@ -20,25 +21,18 @@ public class HttpLoggingInterceptor implements Interceptor {
     }
 
     @NotNull
-    @Override public Response intercept(Interceptor.Chain chain) throws IOException {
+    @Override
+    public Response intercept(Interceptor.Chain chain) throws IOException {
         Request request = chain.request();
 
         if (config.isDebugMode()) {
-            logger.info(
-                    String.format(
-                            "[Permit SDK] Sending HTTP request: %s %s", request.method(), request.url()
-                    )
-            );
+            logger.info("Sending Permit {} request", request.method());
         }
 
         Response response = chain.proceed(request);
 
         if (config.isDebugMode()) {
-            logger.info(
-                    String.format(
-                            "[Permit SDK] Received HTTP response: %s %s, status %d", request.method(), request.url(), response.code()
-                    )
-            );
+            logger.info("Permit {} request returned HTTP {}", request.method(), response.code());
         }
 
         return response;
