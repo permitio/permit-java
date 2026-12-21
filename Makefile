@@ -1,17 +1,24 @@
-.PHONY: help
-
 .DEFAULT_GOAL := help
+.PHONY: help check format generate-openapi clean-openapi generate-jsonschema
 
-# ENVIRONMENT?=dev
+OPENAPI_SPEC ?= https://api.permit.io/v2/openapi.json
 
-## generate openapi models
+help:
+	@echo "Targets: check format generate-openapi clean-openapi generate-jsonschema"
+
+check:
+	./gradlew check
+
+format:
+	./gradlew format
+
+# Regeneration is manual. Review the output before copying it into the SDK.
 generate-openapi:
-	openapi-generator generate -i https://api.permit.io/v2/openapi.json -g java -o generated/ -c openapi-config.json
+	openapi-generator generate -i "$(OPENAPI_SPEC)" -g java -o build/generated/openapi \
+		-c openapi-config.json
 
 clean-openapi:
-	rm -rf generated/
+	./gradlew cleanOpenApi
 
-## generate open api models from json schema
 generate-jsonschema:
-    openapi2jsonschema https://api.permit.io/v2/openapi.json -o schemas/
-
+	openapi2jsonschema "$(OPENAPI_SPEC)" -o build/generated/schemas

@@ -9,10 +9,10 @@ public class ActionSpec {
     public HashMap<String, Object> attributes = null;
 }
 
-//export interface ResourceType {
+// export interface ResourceType {
 
-//}
+// }
 //
-//export interface ResourceTypes {
+// export interface ResourceTypes {
 //    resources: ResourceType[];
-//}
+// }

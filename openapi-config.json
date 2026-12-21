@@ -1,7 +1,7 @@
 {
   "apiPackage": "io.permit.sdk.openapi.api",
   "invokerPackage": "io.permit.sdk.openapi.client",
-  "modelPackage": "io.permit.sdk.openapi.model",
+  "modelPackage": "io.permit.sdk.openapi.models",
   "serializationLibrary": "gson",
   "legacyDiscriminatorBehavior": "true"
 }

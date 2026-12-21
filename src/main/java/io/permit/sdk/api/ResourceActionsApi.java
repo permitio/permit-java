@@ -1,33 +1,52 @@
 package io.permit.sdk.api;
 
 import com.google.gson.Gson;
+
 import io.permit.sdk.ApiContextLevel;
 import io.permit.sdk.ApiKeyLevel;
 import io.permit.sdk.PermitConfig;
 import io.permit.sdk.openapi.models.*;
+
 import okhttp3.*;
-import org.jetbrains.annotations.NotNull;
+
 import org.slf4j.LoggerFactory;
+
 import java.io.IOException;
-import java.util.ArrayList;
 import java.util.Objects;
 import java.util.UUID;
 
 interface IResourceActionsApi {
-    ResourceActionRead[] list(String resourceKey, int page, int perPage) throws IOException, PermitApiError, PermitContextError;
-    ResourceActionRead[] list(String resourceKey, int page) throws IOException, PermitApiError, PermitContextError;
-    ResourceActionRead[] list(String resourceKey) throws IOException, PermitApiError, PermitContextError;
-    ResourceActionRead get(String resourceKey, String actionKey) throws IOException, PermitApiError, PermitContextError;
-    ResourceActionRead getByKey(String resourceKey, String actionKey) throws IOException, PermitApiError, PermitContextError;
-    ResourceActionRead getById(UUID resourceId, UUID actionId) throws IOException, PermitApiError, PermitContextError;
-    ResourceActionRead create(String resourceKey, ResourceActionCreate actionData) throws IOException, PermitApiError, PermitContextError;
-    ResourceActionRead update(String resourceKey, String actionKey, ResourceActionUpdate actionData) throws IOException, PermitApiError, PermitContextError;
-    void delete(String resourceKey, String actionKey) throws IOException, PermitApiError, PermitContextError;
+    ResourceActionRead[] list(String resourceKey, int page, int perPage)
+            throws IOException, PermitApiError, PermitContextError;
+
+    ResourceActionRead[] list(String resourceKey, int page)
+            throws IOException, PermitApiError, PermitContextError;
+
+    ResourceActionRead[] list(String resourceKey)
+            throws IOException, PermitApiError, PermitContextError;
+
+    ResourceActionRead get(String resourceKey, String actionKey)
+            throws IOException, PermitApiError, PermitContextError;
+
+    ResourceActionRead getByKey(String resourceKey, String actionKey)
+            throws IOException, PermitApiError, PermitContextError;
+
+    ResourceActionRead getById(UUID resourceId, UUID actionId)
+            throws IOException, PermitApiError, PermitContextError;
+
+    ResourceActionRead create(String resourceKey, ResourceActionCreate actionData)
+            throws IOException, PermitApiError, PermitContextError;
+
+    ResourceActionRead update(String resourceKey, String actionKey, ResourceActionUpdate actionData)
+            throws IOException, PermitApiError, PermitContextError;
+
+    void delete(String resourceKey, String actionKey)
+            throws IOException, PermitApiError, PermitContextError;
 }
 
 /**
- * The implementation of the {@link IResourceActionsApi} interface for interacting
- * with resource actions via the Permit REST API.
+ * The implementation of the {@link IResourceActionsApi} interface for interacting with resource
+ * actions via the Permit REST API.
  */
 public class ResourceActionsApi extends BaseApi implements IResourceActionsApi {
     /**
@@ -50,13 +69,11 @@ public class ResourceActionsApi extends BaseApi implements IResourceActionsApi {
     private String getResourceActionsUrl(String resourceKey, String url) {
         return buildUrl(
                 String.format(
-                    "/v2/schema/%s/%s/resources/%s/actions%s",
-                    config.getContext().getProject(),
-                    config.getContext().getEnvironment(),
-                    resourceKey,
-                    url
-                )
-        );
+                        "/v2/schema/%s/%s/resources/%s/actions%s",
+                        config.getContext().getProject(),
+                        config.getContext().getEnvironment(),
+                        resourceKey,
+                        url));
     }
 
     /**
@@ -68,23 +85,25 @@ public class ResourceActionsApi extends BaseApi implements IResourceActionsApi {
      * @return An array of {@link ResourceActionRead} objects representing the resource actions.
      * @throws IOException If an I/O error occurs during the HTTP request.
      * @throws PermitApiError If the Permit API returns a response with an error status code.
-     * @throws PermitContextError If the configured {@link io.permit.sdk.PermitContext} does not match the required endpoint context.
+     * @throws PermitContextError If the configured {@link io.permit.sdk.PermitContext} does not
+     *     match the required endpoint context.
      */
-    public ResourceActionRead[] list(String resourceKey, int page, int perPage) throws IOException, PermitApiError, PermitContextError {
+    public ResourceActionRead[] list(String resourceKey, int page, int perPage)
+            throws IOException, PermitApiError, PermitContextError {
         ensureAccessLevel(ApiKeyLevel.ENVIRONMENT_LEVEL_API_KEY);
         ensureContext(ApiContextLevel.ENVIRONMENT);
         String url = getResourceActionsUrl(resourceKey, "");
         HttpUrl.Builder urlBuilder = Objects.requireNonNull(HttpUrl.parse(url)).newBuilder();
-        Request request = buildRequest(
-                new Request.Builder()
-                    .url(
-                        urlBuilder
-                            .addQueryParameter("page", Integer.toString(page))
-                            .addQueryParameter("per_page", Integer.toString(perPage))
-                            .build()
-                    )
-                    .get()
-        );
+        Request request =
+                buildRequest(
+                        new Request.Builder()
+                                .url(
+                                        urlBuilder
+                                                .addQueryParameter("page", Integer.toString(page))
+                                                .addQueryParameter(
+                                                        "per_page", Integer.toString(perPage))
+                                                .build())
+                                .get());
 
         try (Response response = client.newCall(request).execute()) {
             String responseString = processResponseBody(response);
@@ -93,30 +112,36 @@ public class ResourceActionsApi extends BaseApi implements IResourceActionsApi {
     }
 
     /**
-     * Retrieves a list of resource actions for the specified resource with default number of items per page.
+     * Retrieves a list of resource actions for the specified resource with default number of items
+     * per page.
      *
      * @param resourceKey The key of the resource.
      * @param page The page number.
      * @return An array of {@link ResourceActionRead} objects representing the resource actions.
      * @throws IOException If an I/O error occurs during the HTTP request.
      * @throws PermitApiError If the Permit API returns a response with an error status code.
-     * @throws PermitContextError If the configured {@link io.permit.sdk.PermitContext} does not match the required endpoint context.
+     * @throws PermitContextError If the configured {@link io.permit.sdk.PermitContext} does not
+     *     match the required endpoint context.
      */
-    public ResourceActionRead[] list(String resourceKey, int page) throws IOException, PermitApiError, PermitContextError {
+    public ResourceActionRead[] list(String resourceKey, int page)
+            throws IOException, PermitApiError, PermitContextError {
         return this.list(resourceKey, page, 100);
     }
 
     /**
-     * Retrieves a list of resource actions for the specified resource with default pagination parameters.
+     * Retrieves a list of resource actions for the specified resource with default pagination
+     * parameters.
      *
      * @param resourceKey The key of the resource.
      * @return An array of {@link ResourceActionRead} objects representing the resource actions.
      * @throws IOException If an I/O error occurs during the HTTP request.
      * @throws PermitApiError If the Permit API returns a response with an error status code.
-     * @throws PermitContextError If the configured {@link io.permit.sdk.PermitContext} does not match the required endpoint context.
+     * @throws PermitContextError If the configured {@link io.permit.sdk.PermitContext} does not
+     *     match the required endpoint context.
      */
-    public ResourceActionRead[] list(String resourceKey) throws IOException, PermitApiError, PermitContextError {
-        return this.list(resourceKey,1);
+    public ResourceActionRead[] list(String resourceKey)
+            throws IOException, PermitApiError, PermitContextError {
+        return this.list(resourceKey, 1);
     }
 
     /**
@@ -127,33 +152,33 @@ public class ResourceActionsApi extends BaseApi implements IResourceActionsApi {
      * @return The {@link ResourceActionRead} object representing the resource action.
      * @throws IOException If an I/O error occurs during the HTTP request.
      * @throws PermitApiError If the Permit API returns a response with an error status code.
-     * @throws PermitContextError If the configured {@link io.permit.sdk.PermitContext} does not match the required endpoint context.
+     * @throws PermitContextError If the configured {@link io.permit.sdk.PermitContext} does not
+     *     match the required endpoint context.
      */
-    public ResourceActionRead get(String resourceKey, String actionKey) throws IOException, PermitApiError, PermitContextError {
+    public ResourceActionRead get(String resourceKey, String actionKey)
+            throws IOException, PermitApiError, PermitContextError {
         ensureAccessLevel(ApiKeyLevel.ENVIRONMENT_LEVEL_API_KEY);
         ensureContext(ApiContextLevel.ENVIRONMENT);
         String url = getResourceActionsUrl(resourceKey, String.format("/%s", actionKey));
-        Request request = buildRequest(
-            new Request.Builder()
-                .url(url)
-                .get()
-        );
+        Request request = buildRequest(new Request.Builder().url(url).get());
 
         return this.<ResourceActionRead>callApiAndParseJson(request, ResourceActionRead.class);
     }
 
     /**
-     * Retrieves a resource action by its resource key and action key.
-     * This is an alias for the {@link #get} method.
+     * Retrieves a resource action by its resource key and action key. This is an alias for the
+     * {@link #get} method.
      *
      * @param resourceKey The key of the resource.
      * @param actionKey The key of the action.
      * @return The {@link ResourceActionRead} object representing the resource action.
      * @throws IOException If an I/O error occurs during the HTTP request.
      * @throws PermitApiError If the Permit API returns a response with an error status code.
-     * @throws PermitContextError If the configured {@link io.permit.sdk.PermitContext} does not match the required endpoint context.
+     * @throws PermitContextError If the configured {@link io.permit.sdk.PermitContext} does not
+     *     match the required endpoint context.
      */
-    public ResourceActionRead getByKey(String resourceKey, String actionKey) throws IOException, PermitApiError, PermitContextError {
+    public ResourceActionRead getByKey(String resourceKey, String actionKey)
+            throws IOException, PermitApiError, PermitContextError {
         return this.get(resourceKey, actionKey);
     }
 
@@ -165,9 +190,11 @@ public class ResourceActionsApi extends BaseApi implements IResourceActionsApi {
      * @return The {@link ResourceActionRead} object representing the resource action.
      * @throws IOException If an I/O error occurs during the HTTP request.
      * @throws PermitApiError If the Permit API returns a response with an error status code.
-     * @throws PermitContextError If the configured {@link io.permit.sdk.PermitContext} does not match the required endpoint context.
+     * @throws PermitContextError If the configured {@link io.permit.sdk.PermitContext} does not
+     *     match the required endpoint context.
      */
-    public ResourceActionRead getById(UUID resourceId, UUID actionId) throws IOException, PermitApiError, PermitContextError {
+    public ResourceActionRead getById(UUID resourceId, UUID actionId)
+            throws IOException, PermitApiError, PermitContextError {
         return this.get(resourceId.toString(), actionId.toString());
     }
 
@@ -175,23 +202,22 @@ public class ResourceActionsApi extends BaseApi implements IResourceActionsApi {
      * Creates a new action under the specified resource.
      *
      * @param resourceKey The key of the resource.
-     * @param actionData The {@link ResourceActionCreate} object containing the data for the new resource action.
+     * @param actionData The {@link ResourceActionCreate} object containing the data for the new
+     *     resource action.
      * @return The {@link ResourceActionRead} object representing the created resource action.
      * @throws IOException If an I/O error occurs during the HTTP request.
      * @throws PermitApiError If the Permit API returns a response with an error status code.
-     * @throws PermitContextError If the configured {@link io.permit.sdk.PermitContext} does not match the required endpoint context.
+     * @throws PermitContextError If the configured {@link io.permit.sdk.PermitContext} does not
+     *     match the required endpoint context.
      */
-    public ResourceActionRead create(String resourceKey, ResourceActionCreate actionData) throws IOException, PermitApiError, PermitContextError {
+    public ResourceActionRead create(String resourceKey, ResourceActionCreate actionData)
+            throws IOException, PermitApiError, PermitContextError {
         ensureAccessLevel(ApiKeyLevel.ENVIRONMENT_LEVEL_API_KEY);
         ensureContext(ApiContextLevel.ENVIRONMENT);
-        String url = getResourceActionsUrl(resourceKey,"");
+        String url = getResourceActionsUrl(resourceKey, "");
         RequestBody jsonBody = getJsonRequestBody(actionData);
 
-        Request request = buildRequest(
-            new Request.Builder()
-                .url(url)
-                .post(jsonBody)
-        );
+        Request request = buildRequest(new Request.Builder().url(url).post(jsonBody));
 
         return this.<ResourceActionRead>callApiAndParseJson(request, ResourceActionRead.class);
     }
@@ -201,23 +227,23 @@ public class ResourceActionsApi extends BaseApi implements IResourceActionsApi {
      *
      * @param resourceKey The key of the resource.
      * @param actionKey The key of the action to update.
-     * @param actionData The {@link ResourceActionUpdate} object containing the updated data for the resource action.
+     * @param actionData The {@link ResourceActionUpdate} object containing the updated data for the
+     *     resource action.
      * @return The {@link ResourceActionRead} object representing the updated resource action.
      * @throws IOException If an I/O error occurs during the HTTP request.
      * @throws PermitApiError If the Permit API returns a response with an error status code.
-     * @throws PermitContextError If the configured {@link io.permit.sdk.PermitContext} does not match the required endpoint context.
+     * @throws PermitContextError If the configured {@link io.permit.sdk.PermitContext} does not
+     *     match the required endpoint context.
      */
-    public ResourceActionRead update(String resourceKey, String actionKey, ResourceActionUpdate actionData) throws IOException, PermitApiError, PermitContextError {
+    public ResourceActionRead update(
+            String resourceKey, String actionKey, ResourceActionUpdate actionData)
+            throws IOException, PermitApiError, PermitContextError {
         ensureAccessLevel(ApiKeyLevel.ENVIRONMENT_LEVEL_API_KEY);
         ensureContext(ApiContextLevel.ENVIRONMENT);
         String url = getResourceActionsUrl(resourceKey, String.format("/%s", actionKey));
         RequestBody jsonBody = getJsonRequestBody(actionData);
 
-        Request request = buildRequest(
-                new Request.Builder()
-                        .url(url)
-                        .patch(jsonBody)
-        );
+        Request request = buildRequest(new Request.Builder().url(url).patch(jsonBody));
 
         return this.<ResourceActionRead>callApiAndParseJson(request, ResourceActionRead.class);
     }
@@ -229,17 +255,15 @@ public class ResourceActionsApi extends BaseApi implements IResourceActionsApi {
      * @param actionKey The key of the action to delete.
      * @throws IOException If an I/O error occurs during the HTTP request.
      * @throws PermitApiError If the Permit API returns a response with an error status code.
-     * @throws PermitContextError If the configured {@link io.permit.sdk.PermitContext} does not match the required endpoint context.
+     * @throws PermitContextError If the configured {@link io.permit.sdk.PermitContext} does not
+     *     match the required endpoint context.
      */
-    public void delete(String resourceKey, String actionKey) throws IOException, PermitApiError, PermitContextError {
+    public void delete(String resourceKey, String actionKey)
+            throws IOException, PermitApiError, PermitContextError {
         ensureAccessLevel(ApiKeyLevel.ENVIRONMENT_LEVEL_API_KEY);
         ensureContext(ApiContextLevel.ENVIRONMENT);
         String url = getResourceActionsUrl(resourceKey, String.format("/%s", actionKey));
-        Request request = buildRequest(
-                new Request.Builder()
-                        .url(url)
-                        .delete()
-        );
+        Request request = buildRequest(new Request.Builder().url(url).delete());
 
         try (Response response = client.newCall(request).execute()) {
             processResponseBody(response, false);

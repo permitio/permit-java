@@ -1,0 +1,38 @@
+# Java SDK changelog
+
+This history covers stable numbered versions on [Maven Central][central]. See
+[GitHub tags][tags] for prereleases and intermediate builds, and the
+[migration guide](MIGRATION.md) for breaking changes.
+
+## 2.2
+
+- **2.2.5** updated Javadoc and moved publishing to the Central Portal.
+- **2.2.1** added a timeout policy for facts proxied through the PDP.
+- **2.2.0** added support for proxying facts through the PDP.
+
+## 2.1
+
+- **2.1.2** and **2.1.1** share the same tagged SDK source. They support fetching a
+  user's permissions directly from OPA.
+- **2.1.0** handles HTTP 201 responses when creating a user.
+
+## 2.0
+
+- **2.0.0** added user tenant lookup and exposes `PermitApiError` on permission checks.
+
+## 1.x
+
+- **1.4.0** added bulk checks, checks across tenants and user permission queries.
+- **1.3.0** expanded the API clients and corrected API and context error handling.
+- **1.2.0** updated the Java 8 build and generated annotations.
+- **1.1.0** extended attributes to accept object values.
+- **1.0.0** introduced grouped API clients and generated request and response models.
+
+## 0.x
+
+- **0.0.12** added support for Permit Elements.
+- **0.0.11** updated Maven Central publication.
+- **0.0.6** established the `permit-sdk-java` artifact name.
+
+[central]: https://central.sonatype.com/artifact/io.permit/permit-sdk-java
+[tags]: https://github.com/permitio/permit-java/tags

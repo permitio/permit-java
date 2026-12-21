@@ -1,0 +1,112 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref ||
+    github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash --noprofile --norc -euo pipefail {0}
+
+jobs:
+  build:
+    # The relative reference always resolves to the caller's commit.
+    uses: ./.github/workflows/build.yml # zizmor: ignore[self-repository]
+
+  workflows:
+    name: Audit Actions with online checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: zizmorcore/zizmor-action@1b4550e929643b8b26a62303c6bd64814271a4f1 # v0.9.2
+        with:
+          version: 1.33.1
+          online-audits: true
+          strict-collection: true
+          advanced-security: false
+
+  review:
+    name: Dependency review
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
+        with:
+          fail-on-severity: high
+          comment-summary-in-pr: on-failure
+
+  scan:
+    name: Scan new commits for secrets
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Verify and install Gitleaks
+        run: bash .github/scripts/install-gitleaks.sh
+      - name: Scan the full event range
+        env:
+          SCAN_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          SCAN_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: bash .github/scripts/scan-commits.sh
+
+  ci:
+    name: CI
+    if: always()
+    needs: [build, workflows, review, scan]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Require each gate expected for this event
+        env:
+          RESULTS: ${{ toJSON(needs) }}
+        run: |
+          jq -e --arg event "$GITHUB_EVENT_NAME" 'length > 0 and all(to_entries[];
+            .value.result == (if .key == "review" and $event == "push"
+              then "skipped" else "success" end))' <<<"$RESULTS"
+
+  alert:
+    name: Notify on failure on master
+    if: always() && github.ref == 'refs/heads/master' && needs.ci.result != 'success'
+    needs: ci
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Send a link to the failed CI run
+        env:
+          WEBHOOK: ${{ secrets.PERMITIO_RND_SLACK_WEBHOOK_URL }}
+        run: |
+          if [[ -z $WEBHOOK ]]; then
+            echo "::notice::No CI alert sent. PERMITIO_RND_SLACK_WEBHOOK_URL is unset."
+            exit 0
+          fi
+          if [[ ! $WEBHOOK =~ ^https://hooks\.slack\.com/services/[A-Za-z0-9_/-]+$ ]]; then
+            echo "::error::Invalid PERMITIO_RND_SLACK_WEBHOOK_URL."
+            exit 1
+          fi
+          link="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          jq -n --arg repo "$GITHUB_REPOSITORY" --arg link "$link" \
+            '{text: ":rotating_light: \($repo) CI did not pass on master. <\($link)|View run>"}' |
+            curl --fail --silent --show-error --max-time 10 --proto '=https' \
+              --header 'Content-Type: application/json' --data-binary @- \
+              --config <(printf 'url = "%s"\n' "$WEBHOOK")

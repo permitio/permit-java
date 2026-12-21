@@ -1,7 +1,10 @@
 package io.permit.sdk.endpoints;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import com.google.gson.Gson;
 import com.google.gson.internal.LinkedTreeMap;
+
 import io.permit.sdk.Permit;
 import io.permit.sdk.PermitE2ETestBase;
 import io.permit.sdk.api.PermitApiError;
@@ -17,13 +20,10 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.stream.Collectors;
 
-import static org.junit.jupiter.api.Assertions.*;
-
 /**
- * this e2e test should run against a clean permit environment.
- * if the environment contains any objects the test will fail.
- * eventually we want to create an environment programmatically
- * and then extract the api key and start the test.
+ * this e2e test should run against a clean permit environment. if the environment contains any
+ * objects the test will fail. eventually we want to create an environment programmatically and then
+ * extract the api key and start the test.
  */
 public class RolesApiE2ETest extends PermitE2ETestBase {
     private static final String DOCUMENT_KEY = "document";
@@ -39,27 +39,28 @@ public class RolesApiE2ETest extends PermitE2ETestBase {
         // resource actions
         HashMap<String, ActionBlockEditable> actions = new HashMap<>();
         actions.put("create", new ActionBlockEditable());
-        actions.put("read", new ActionBlockEditable().withName("Read").withDescription("Read Action"));
+        actions.put(
+                "read", new ActionBlockEditable().withName("Read").withDescription("Read Action"));
         actions.put("update", new ActionBlockEditable());
         actions.put("delete", new ActionBlockEditable());
 
         // create document resource
-        documentData = ((
-            new ResourceCreate("document", "Document", actions)
-        )
-            .withUrn("prn:gdrive:document")
-            .withDescription("google drive document")
-        );
+        documentData =
+                ((new ResourceCreate("document", "Document", actions))
+                        .withUrn("prn:gdrive:document")
+                        .withDescription("google drive document"));
 
-        adminData = new RoleCreate(ADMIN_KEY, "Admin")
-                .withDescription("a test role")
-                // Assuming there is a method to add permissions
-                .withPermissions(Arrays.asList(
-                        String.format("%s:create", DOCUMENT_KEY),
-                        String.format("%s:read", DOCUMENT_KEY)
-                ));
+        adminData =
+                new RoleCreate(ADMIN_KEY, "Admin")
+                        .withDescription("a test role")
+                        // Assuming there is a method to add permissions
+                        .withPermissions(
+                                Arrays.asList(
+                                        String.format("%s:create", DOCUMENT_KEY),
+                                        String.format("%s:read", DOCUMENT_KEY)));
 
-        duplicateRoleData = new RoleCreate(ADMIN_KEY, "Admin2").withDescription("a test duplicate role");
+        duplicateRoleData =
+                new RoleCreate(ADMIN_KEY, "Admin2").withDescription("a test duplicate role");
 
         emptyRoleData = new RoleCreate(EMPTY_ROLE_KEY, "Empty").withDescription("empty role");
     }
@@ -118,22 +119,35 @@ public class RolesApiE2ETest extends PermitE2ETestBase {
             assertEquals(roles.length, lenRolesOriginal + 1);
 
             logger.info("verify can find new role in the new list");
-            assertTrue(Arrays.stream(roles).map(r -> r.key).collect(Collectors.toList()).contains(admin.key));
+            assertTrue(
+                    Arrays.stream(roles)
+                            .map(r -> r.key)
+                            .collect(Collectors.toList())
+                            .contains(admin.key));
 
             logger.info("get non existing role -> 404");
-            PermitApiError notFoundError = assertThrows(PermitApiError.class, () -> {
-                permit.api.roles.get("editor");
-            });
+            PermitApiError notFoundError =
+                    assertThrows(
+                            PermitApiError.class,
+                            () -> {
+                                permit.api.roles.get("editor");
+                            });
             assertEquals(notFoundError.getMessage(), "Got error status code: 404");
             assertEquals(notFoundError.getResponseCode(), 404);
-            LinkedTreeMap error = notFoundError.getErrorObject();
+            LinkedTreeMap<?, ?> error = notFoundError.getErrorObject();
             assertEquals(error.get("error_code"), "NOT_FOUND");
-            assertTrue(error.get("message").toString().startsWith("The requested data could not be found"));
+            assertTrue(
+                    error.get("message")
+                            .toString()
+                            .startsWith("The requested data could not be found"));
 
             logger.info("create existing role -> 409");
-            PermitApiError duplicateError = assertThrows(PermitApiError.class, () -> {
-                permit.api.roles.create(duplicateRoleData);
-            });
+            PermitApiError duplicateError =
+                    assertThrows(
+                            PermitApiError.class,
+                            () -> {
+                                permit.api.roles.create(duplicateRoleData);
+                            });
             assertEquals(duplicateError.getResponseCode(), 409);
 
             logger.info("create empty role");
@@ -150,10 +164,10 @@ public class RolesApiE2ETest extends PermitE2ETestBase {
             assertEquals(roles2.length, lenRolesOriginal + 2);
 
             logger.info("assign permissions to roles");
-            RoleRead assignedEmpty = permit.api.roles.assignPermissions(
-                    emptyRole.key,
-                    new ArrayList<>(Arrays.asList(DOCUMENT_KEY + ":delete"))
-            );
+            RoleRead assignedEmpty =
+                    permit.api.roles.assignPermissions(
+                            emptyRole.key,
+                            new ArrayList<>(Arrays.asList(DOCUMENT_KEY + ":delete")));
 
             logger.info("Ensure permissions are assigned as expected");
             assertNotNull(assignedEmpty);
@@ -163,9 +177,7 @@ public class RolesApiE2ETest extends PermitE2ETestBase {
 
             logger.info("Remove permissions from role");
             permit.api.roles.removePermissions(
-                    admin.key,
-                    new ArrayList<>(Arrays.asList(DOCUMENT_KEY + ":create"))
-            );
+                    admin.key, new ArrayList<>(Arrays.asList(DOCUMENT_KEY + ":create")));
 
             logger.info("Get admin role");
             RoleRead updatedAdmin = permit.api.roles.get(adminData.key);
@@ -177,10 +189,7 @@ public class RolesApiE2ETest extends PermitE2ETestBase {
             assertTrue(updatedAdmin.permissions.contains(DOCUMENT_KEY + ":read"));
 
             logger.info("Update admin role");
-            permit.api.roles.update(
-                    admin.key,
-                    new RoleUpdate().withDescription("wat")
-            );
+            permit.api.roles.update(admin.key, new RoleUpdate().withDescription("wat"));
 
             logger.info("admin changed again");
             updatedAdmin = permit.api.roles.get(adminData.key);
@@ -214,14 +223,16 @@ public class RolesApiE2ETest extends PermitE2ETestBase {
             assertEquals(roles.length, lenRolesOriginal);
 
             logger.info("Verify deleted role cannot be deleted again");
-            PermitApiError exception = assertThrows(PermitApiError.class, () -> {
-                permit.api.roles.delete(emptyRole.key);
-            });
+            PermitApiError exception =
+                    assertThrows(
+                            PermitApiError.class,
+                            () -> {
+                                permit.api.roles.delete(emptyRole.key);
+                            });
             assertEquals(exception.getResponseCode(), 404);
         } catch (IOException | PermitApiError | PermitContextError e) {
             fail("got error: " + e);
-        }
-        finally {
+        } finally {
             cleanup();
         }
     }

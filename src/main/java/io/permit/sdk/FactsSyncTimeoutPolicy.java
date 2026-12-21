@@ -1,26 +1,22 @@
 package io.permit.sdk;
 
 /**
- * The {@code FactsSyncTimeoutPolicy} enum represents the policy options for
- * handling facts synchronization timeouts when proxy_facts_via_pdp is enabled.
+ * The {@code FactsSyncTimeoutPolicy} enum represents the policy options for handling facts
+ * synchronization timeouts when proxy_facts_via_pdp is enabled.
  */
 public enum FactsSyncTimeoutPolicy {
-    /**
-     * Continue the request without waiting for facts sync to complete
-     */
+    /** Continue the request without waiting for facts sync to complete */
     IGNORE("ignore"),
-    
-    /**
-     * Fail the request if facts sync does not complete within the timeout
-     */
+
+    /** Fail the request if facts sync does not complete within the timeout */
     FAIL("fail");
-    
+
     private final String value;
-    
+
     FactsSyncTimeoutPolicy(String value) {
         this.value = value;
     }
-    
+
     /**
      * Returns the string value of the enum.
      *
@@ -29,7 +25,7 @@ public enum FactsSyncTimeoutPolicy {
     public String getValue() {
         return value;
     }
-    
+
     /**
      * Returns the enum constant of this type with the specified string value.
      *
@@ -45,4 +41,4 @@ public enum FactsSyncTimeoutPolicy {
         }
         throw new IllegalArgumentException("Unknown policy value: " + value);
     }
-} 
+}

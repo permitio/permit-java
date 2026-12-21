@@ -1,0 +1,10 @@
+[files]
+# Pinned schemas, generated models and dependency integrity hashes are managed upstream.
+extend-exclude = [
+  "schemas/**",
+  "src/main/java/io/permit/sdk/openapi/models/**",
+  "gradle/verification-metadata.xml",
+  "pnpm-lock.yaml",
+  "gradlew",
+  "gradlew.bat",
+]

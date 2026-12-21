@@ -44,14 +44,17 @@ public class Resource {
     }
 
     public String toString() {
-        return (this.key == null) ? String.format("%s:*", this.type) : String.format("%s:%s", this.type, this.key);
+        return (this.key == null)
+                ? String.format("%s:*", this.type)
+                : String.format("%s:%s", this.type, this.key);
     }
 
     public Resource normalize(PermitConfig config) {
-        // if tenant is empty, we migth auto-set the default tenant according to config
-        String safeTenant = (this.tenant == null && config.shouldUseDefaultTenantIfEmpty())
-                ? config.getDefaultTenant()
-                : this.tenant;
+        // if tenant is empty, we might auto-set the default tenant according to config
+        String safeTenant =
+                (this.tenant == null && config.shouldUseDefaultTenantIfEmpty())
+                        ? config.getDefaultTenant()
+                        : this.tenant;
 
         // copy tenant from resource.tenant to resource.context.tenant (until we change RBAC policy)
         HashMap<String, Object> safeContext = new HashMap<>();
@@ -60,12 +63,13 @@ public class Resource {
             safeContext.put("tenant", safeTenant);
         }
 
-        Resource normalizedResource = new Resource.Builder(this.type)
-                .withKey(this.key)
-                .withTenant(safeTenant)
-                .withAttributes(this.attributes)
-                .withContext(safeContext)
-                .build();
+        Resource normalizedResource =
+                new Resource.Builder(this.type)
+                        .withKey(this.key)
+                        .withTenant(safeTenant)
+                        .withAttributes(this.attributes)
+                        .withContext(safeContext)
+                        .build();
 
         return normalizedResource;
     }
@@ -83,11 +87,9 @@ public class Resource {
             String[] parts = resourceString.split(resourceDelimiter);
             if (parts.length < 1 || parts.length > 2) {
                 throw new IllegalArgumentException(
-                    String.format(
-                        "permit.check() got invalid resource string: '%s'",
-                        resourceString
-                    )
-                );
+                        String.format(
+                                "permit.check() got invalid resource string: '%s'",
+                                resourceString));
             }
             this.type = parts[0];
             if (parts.length > 1) {

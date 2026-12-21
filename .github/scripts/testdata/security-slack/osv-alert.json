@@ -1,0 +1,31 @@
+{
+  "results": [
+    {
+      "source": {
+        "path": "gradle.lockfile",
+        "type": "lockfile"
+      },
+      "packages": [
+        {
+          "package": {
+            "name": "org.example:Example.Client",
+            "version": "1.0.0",
+            "ecosystem": "Maven"
+          },
+          "groups": [
+            {
+              "ids": ["GHSA-demo"],
+              "aliases": ["CVE-demo", "GHSA-demo"],
+              "max_severity": "8.2"
+            }
+          ],
+          "vulnerabilities": [
+            {
+              "id": "GHSA-demo"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
