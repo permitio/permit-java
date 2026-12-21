@@ -9,8 +9,8 @@ Follow [Contributing](CONTRIBUTING.md) to install workflow tools. From the repos
 
 ```sh
 ./gradlew --no-daemon --warning-mode fail clean check javadoc stage
-pnpm --dir .github/scripts test
-.github/scripts/node_modules/.bin/prek run --all-files
+pnpm test
+pnpm exec prek run --all-files
 ```
 
 - Format handwritten Java with `./gradlew format`. Run `./gradlew formatCheck` to verify it.
@@ -23,5 +23,6 @@ pnpm --dir .github/scripts test
   Review OpenAPI generation separately from handwritten client logic.
 - Include dependency locks and verification metadata with dependency updates. Verify the
   origin and checksums of new artifacts before accepting them.
-- Keep Node tools in `.github/scripts` and use local previews for notification changes.
+- Keep workflow scripts in `.github/scripts` and their private pnpm project at the root.
+  Use local previews for notification changes.
   For consumer upgrades, see [MIGRATION.md](MIGRATION.md).

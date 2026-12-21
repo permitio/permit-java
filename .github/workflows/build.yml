@@ -35,20 +35,19 @@ jobs:
         run: bash .github/scripts/check-release.sh
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version-file: .github/scripts/package.json
+          node-version-file: package.json
           package-manager-cache: false
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         env:
           npm_config_ignore_scripts: 'true'
         with:
-          package_json_file: .github/scripts/package.json
+          package_json_file: package.json
           run_install: false
       - name: Audit the complete Gradle lockfile
         run: |
           bash .github/scripts/install-osv.sh
           bash .github/scripts/audit.sh "$RUNNER_TEMP/osv.json"
       - name: Audit and install locked workflow tools
-        working-directory: .github/scripts
         run: |
           pnpm audit --audit-level=low
           pnpm install --frozen-lockfile --ignore-scripts
@@ -67,9 +66,9 @@ jobs:
           COVERAGE_BASE: ${{ github.event.pull_request.base.sha }}
         run: bash .github/scripts/check-tests.sh
       - name: Run pre-commit checks
-        run: .github/scripts/node_modules/.bin/prek run --all-files --show-diff-on-failure
+        run: pnpm exec prek run --all-files --show-diff-on-failure
       - name: Test workflow logic
-        run: pnpm --dir .github/scripts test
+        run: pnpm test
       - name: Retain test results and coverage
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

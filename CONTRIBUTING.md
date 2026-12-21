@@ -78,15 +78,17 @@ osv-scanner scan source --lockfile gradle.lockfile --all-packages --format json
 
 ## Workflow tools and Git hooks
 
-Install the Node.js and pnpm versions in [package.json](.github/scripts/package.json).
+Install the Node.js and pnpm versions in [package.json](package.json).
+The private root package manages tools for `.github/scripts`. Dependabot updates the
+lockfile at the root. Keep `@types/node` on the same major as the Node.js runtime.
 The workflow tests use Bash and `jq`. Run the hooks from the repository root.
 
 ```sh
-pnpm --dir .github/scripts audit --audit-level=low
-pnpm --dir .github/scripts install --frozen-lockfile --ignore-scripts
-.github/scripts/node_modules/.bin/prek install
-.github/scripts/node_modules/.bin/prek run --all-files
-pnpm --dir .github/scripts test
+pnpm audit --audit-level=low
+pnpm install --frozen-lockfile --ignore-scripts
+pnpm exec prek install
+pnpm exec prek run --all-files
+pnpm test
 ```
 
 The hooks check formatting, types, spelling, workflow security, secrets and lockfile

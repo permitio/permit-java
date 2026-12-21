@@ -15,29 +15,29 @@ repos:
       - id: lockfile
         name: Check the workflow lockfile
         entry: >-
-          pnpm --dir .github/scripts install --offline --frozen-lockfile --ignore-scripts
+          pnpm install --offline --frozen-lockfile --ignore-scripts
           --lockfile-only
         language: system
         pass_filenames: false
-        files: '^\.github/scripts/'
+        files: '^(\.github/scripts/|package\.json$|pnpm-(lock|workspace)\.yaml$)'
       - id: oxlint
         name: Lint workflow scripts
-        entry: pnpm --dir .github/scripts run lint
+        entry: pnpm run lint
         language: system
         pass_filenames: false
-        files: '^\.github/scripts/'
+        files: '^(\.github/scripts/|package\.json$|pnpm-(lock|workspace)\.yaml$)'
       - id: oxfmt
         name: Check workflow script formatting
-        entry: pnpm --dir .github/scripts run format:check
+        entry: pnpm run format:check
         language: system
         pass_filenames: false
-        files: '^\.github/scripts/'
+        files: '^(\.github/scripts/|package\.json$|pnpm-(lock|workspace)\.yaml$)'
       - id: typescript
         name: Check workflow script types
-        entry: pnpm --dir .github/scripts run typecheck
+        entry: pnpm run typecheck
         language: system
         pass_filenames: false
-        files: '^\.github/scripts/'
+        files: '^(\.github/scripts/|package\.json$|pnpm-(lock|workspace)\.yaml$)'
   - repo: https://github.com/gitleaks/gitleaks
     rev: 83d9cd684c87d95d656c1458ef04895a7f1cbd8e # frozen: v8.30.1
     hooks:

@@ -4,7 +4,7 @@ extend-exclude = [
   "schemas/**",
   "src/main/java/io/permit/sdk/openapi/models/**",
   "gradle/verification-metadata.xml",
-  ".github/scripts/pnpm-lock.yaml",
+  "pnpm-lock.yaml",
   "gradlew",
   "gradlew.bat",
 ]
