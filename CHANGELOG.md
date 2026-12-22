@@ -4,6 +4,14 @@ This history covers stable numbered versions on [Maven Central][central]. See
 [GitHub tags][tags] for prereleases and intermediate builds, and the
 [migration guide](MIGRATION.md) for breaking changes.
 
+## 2.3
+
+- **2.3.0**
+  - `resourceRelations.list` reads the paginated reply of the API.
+  - `resourceRoles.updateRoleDerivationConditions` sends `PUT`, the method the API defines.
+  - `Attributes` carries free-form values, so `resourceInstances.update` can send attributes.
+  - The read timeout of proxied facts calls is ten seconds longer than the facts sync wait.
+
 ## 2.2
 
 - **2.2.5** updated Javadoc and moved publishing to the Central Portal.

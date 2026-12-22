@@ -103,7 +103,12 @@ public class ResourceRelationsApi extends BaseApi implements IResourceRelationsA
 
         try (Response response = client.newCall(request).execute()) {
             String responseString = processResponseBody(response);
-            return (new Gson()).fromJson(responseString, RelationRead[].class);
+            PaginatedResultRelationRead result =
+                    (new Gson()).fromJson(responseString, PaginatedResultRelationRead.class);
+            if (result == null || result.data == null) {
+                throw new IOException("The list of resource relations has no data");
+            }
+            return result.data.toArray(new RelationRead[0]);
         }
     }
 

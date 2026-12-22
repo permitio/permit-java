@@ -5,7 +5,7 @@ plugins {
 }
 
 group = 'io.permit'
-version = providers.gradleProperty('releaseVersion').getOrElse('2.2.5-local')
+version = providers.gradleProperty('releaseVersion').getOrElse('2.3.0-local')
 
 java {
     sourceCompatibility = JavaVersion.VERSION_1_8

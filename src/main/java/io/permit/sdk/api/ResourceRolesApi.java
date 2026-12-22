@@ -405,7 +405,7 @@ public class ResourceRolesApi extends BaseApi implements IResourceRolesApi {
                         resourceKey, String.format("/%s/implicit_grants/conditions", roleKey));
         RequestBody jsonBody = getJsonRequestBody(conditions);
 
-        Request request = buildRequest(new Request.Builder().url(url).post(jsonBody));
+        Request request = buildRequest(new Request.Builder().url(url).put(jsonBody));
 
         return this.callApiAndParseJson(request, DerivedRoleSettings.class);
     }

@@ -11,6 +11,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.io.IOException;
+import java.time.Duration;
+import java.util.concurrent.TimeUnit;
 
 interface IDeprecatedApis {
     UserRead getUser(String userKey) throws IOException, PermitApiError, PermitContextError;
@@ -51,6 +53,7 @@ interface IDeprecatedApis {
  */
 public class ApiClient implements IDeprecatedApis {
     static final Logger logger = LoggerFactory.getLogger(ApiClient.class);
+    private static final int PDP_DEFAULT_FACTS_WAIT_SECONDS = 10;
     private final OkHttpClient client;
     private final PermitConfig config;
 
@@ -127,10 +130,15 @@ public class ApiClient implements IDeprecatedApis {
      * @param config The Permit SDK configuration.
      */
     public ApiClient(PermitConfig config) {
+        this(config, Duration.ofSeconds(10));
+    }
+
+    ApiClient(PermitConfig config, Duration baseTimeout) {
         this.config = config;
         this.client =
                 new OkHttpClient.Builder()
                         .followRedirects(false)
+                        .readTimeout(readTimeoutMillis(config, baseTimeout), TimeUnit.MILLISECONDS)
                         .addInterceptor(new HttpLoggingInterceptor(logger, config))
                         .build();
 
@@ -152,6 +160,17 @@ public class ApiClient implements IDeprecatedApis {
         this.conditionSetRules = new ConditionSetRulesApi(this.client, this.config);
         this.elements = new ElementsApi(this.client, this.config);
         this.groups = new GroupsApi(this.client, this.config);
+    }
+
+    /** Adds the time that the PDP may hold a proxied facts request before it replies. */
+    private static long readTimeoutMillis(PermitConfig config, Duration baseTimeout) {
+        if (!Boolean.TRUE.equals(config.isProxyFactsViaPdp())) {
+            return baseTimeout.toMillis();
+        }
+        Integer configured = config.getFactsSyncTimeout();
+        int waitSeconds = configured == null ? PDP_DEFAULT_FACTS_WAIT_SECONDS : configured;
+        long total = baseTimeout.toMillis() + TimeUnit.SECONDS.toMillis(Math.max(0, waitSeconds));
+        return Math.min(total, Integer.MAX_VALUE); // OkHttp's limit
     }
 
     /**
