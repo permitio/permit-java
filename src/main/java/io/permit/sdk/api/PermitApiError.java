@@ -24,6 +24,13 @@ public class PermitApiError extends Exception {
     }
 
     // Existing 2.x callers may assign the result to differently parameterized maps.
+    /**
+     * Returns the body of the error response as a map.
+     *
+     * @deprecated Removed in 3.0. Parse {@link #getRawResponse()} with the JSON library of your
+     *     application.
+     */
+    @Deprecated
     @SuppressWarnings("rawtypes")
     public LinkedTreeMap getErrorObject() {
         return new Gson().fromJson(rawResponse, LinkedTreeMap.class);

@@ -11,6 +11,10 @@ This history covers stable numbered versions on [Maven Central][central]. See
   - `resourceRoles.updateRoleDerivationConditions` sends `PUT`, the method the API defines.
   - `Attributes` carries free-form values, so `resourceInstances.update` can send attributes.
   - The read timeout of proxied facts calls is ten seconds longer than the facts sync wait.
+  - Members that 3.0 removes are marked as deprecated, and their Javadoc names a replacement.
+  - The first `Permit` client of a process logs one warning: 2.x will be deprecated when 3.0.0
+    ships. Version 3.0.0 is a new artifact, `io.permit:permit-java`, with the package
+    `io.permit.client`.
 
 ## 2.2
 

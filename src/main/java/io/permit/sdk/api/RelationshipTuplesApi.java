@@ -47,7 +47,10 @@ public class RelationshipTuplesApi extends BaseApi implements IRelationshipTuple
      *
      * @param client The OkHttpClient instance to use for API requests.
      * @param config The PermitConfig instance that contains the SDK configuration.
+     * @deprecated Removed in 3.0. Use {@link ApiClient#relationshipTuples}, which {@link
+     *     io.permit.sdk.Permit#api} holds.
      */
+    @Deprecated
     public RelationshipTuplesApi(OkHttpClient client, PermitConfig config) {
         super(client, config, LoggerFactory.getLogger(RelationshipTuplesApi.class));
     }

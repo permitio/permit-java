@@ -95,7 +95,10 @@ public class PermitConfig {
      * queries (i.e: permission checks).
      *
      * @return The OPA URL.
+     * @deprecated Removed in 3.0. Use {@link io.permit.sdk.Permit#getUserPermissions}, which asks
+     *     the PDP.
      */
+    @Deprecated
     public String getOpaAddress() {
         return opa;
     }
@@ -143,7 +146,10 @@ public class PermitConfig {
      * Returns the log level configured for the Permit SDK Logger.
      *
      * @return The log level.
+     * @deprecated Removed in 3.0. The SDK does not read this setting. Configure the SLF4J provider
+     *     of your application.
      */
+    @Deprecated
     public String getLogLevel() {
         return logLevel;
     }
@@ -152,7 +158,10 @@ public class PermitConfig {
      * Returns the label configured for logs emitted by the Permit SDK Logger.
      *
      * @return The log label.
+     * @deprecated Removed in 3.0. The SDK does not read this setting. Configure the SLF4J provider
+     *     of your application.
      */
+    @Deprecated
     public String getLogLabel() {
         return logLabel;
     }
@@ -161,7 +170,10 @@ public class PermitConfig {
      * Returns whether the log output should be in JSON format.
      *
      * @return {@code true} if log output should be in JSON format, {@code false} otherwise.
+     * @deprecated Removed in 3.0. The SDK does not read this setting. Configure the SLF4J provider
+     *     of your application.
      */
+    @Deprecated
     public Boolean shouldLogAsJson() {
         return logAsJson;
     }
@@ -170,7 +182,7 @@ public class PermitConfig {
      * Returns whether auto mapping of urls to resources is enabled in the Permit configuration.
      *
      * @return {@code true} if auto-mapping is enabled, {@code false} otherwise.
-     * @deprecated
+     * @deprecated Removed in 3.0. The SDK does not read this setting, and it has no replacement.
      */
     @Deprecated
     public Boolean isAutoMappingEnabled() {
@@ -181,7 +193,7 @@ public class PermitConfig {
      * Returns the list of URL prefixes to be ignored during auto-mapping.
      *
      * @return The list of ignored URL prefixes.
-     * @deprecated
+     * @deprecated Removed in 3.0. The SDK does not read this setting, and it has no replacement.
      */
     @Deprecated
     public ArrayList<String> getAutoMappingIgnoredUrlPrefixes() {
@@ -192,7 +204,7 @@ public class PermitConfig {
      * Returns whether auto-mapping is in review mode in the Permit configuration.
      *
      * @return {@code true} if auto-mapping is in review mode, {@code false} otherwise.
-     * @deprecated
+     * @deprecated Removed in 3.0. The SDK does not read this setting, and it has no replacement.
      */
     @Deprecated
     public Boolean getAutoMappingReviewMode() {
@@ -241,7 +253,11 @@ public class PermitConfig {
      * scope.
      *
      * @param context The Permit context to be set.
+     * @deprecated Removed in 3.0. Its replacement, {@code permit.withScope(project, environment)},
+     *     returns a client for another scope. In 2.x, build a client for each scope with {@link
+     *     Builder#withContext}.
      */
+    @Deprecated
     public void setContext(PermitContext context) {
         this.context = context;
     }
@@ -304,7 +320,10 @@ public class PermitConfig {
          *
          * @param opa The PDP address to be set.
          * @return The updated {@code Builder} object.
+         * @deprecated Removed in 3.0. Use {@link io.permit.sdk.Permit#getUserPermissions}, which
+         *     asks the PDP.
          */
+        @Deprecated
         public Builder withOpaAddress(String opa) {
             this.opa = opa;
             return this;
@@ -396,7 +415,10 @@ public class PermitConfig {
          *
          * @param logLevel The log level to be set.
          * @return The updated {@code Builder} object.
+         * @deprecated Removed in 3.0. The SDK does not read this setting. Configure the SLF4J
+         *     provider of your application.
          */
+        @Deprecated
         public Builder withLogLevel(String logLevel) {
             this.logLevel = logLevel;
             return this;
@@ -407,7 +429,10 @@ public class PermitConfig {
          *
          * @param logLabel The logger label to be set.
          * @return The updated {@code Builder} object.
+         * @deprecated Removed in 3.0. The SDK does not read this setting. Configure the SLF4J
+         *     provider of your application.
          */
+        @Deprecated
         public Builder withLogLabel(String logLabel) {
             this.logLabel = logLabel;
             return this;
@@ -419,7 +444,10 @@ public class PermitConfig {
          * @param logAsJson {@code true} if log output should be in JSON format, {@code false}
          *     otherwise.
          * @return The updated {@code Builder} object.
+         * @deprecated Removed in 3.0. The SDK does not read this setting. Configure the SLF4J
+         *     provider of your application.
          */
+        @Deprecated
         public Builder withLogAsJson(Boolean logAsJson) {
             this.logAsJson = logAsJson;
             return this;
@@ -431,7 +459,8 @@ public class PermitConfig {
          * @param autoMappingEnable {@code true} if auto-mapping is enabled, {@code false}
          *     otherwise.
          * @return The updated {@code Builder} object.
-         * @deprecated
+         * @deprecated Removed in 3.0. The SDK does not read this setting, and it has no
+         *     replacement.
          */
         @Deprecated
         public Builder withAutoMappingEnable(Boolean autoMappingEnable) {
@@ -444,7 +473,8 @@ public class PermitConfig {
          *
          * @param autoMappingIgnoredUrlPrefixes The list of ignored URL prefixes to be set.
          * @return The updated {@code Builder} object.
-         * @deprecated
+         * @deprecated Removed in 3.0. The SDK does not read this setting, and it has no
+         *     replacement.
          */
         @Deprecated
         public Builder withAutoMappingIgnoredUrlPrefixes(
@@ -459,7 +489,8 @@ public class PermitConfig {
          * @param autoMappingReviewMode {@code true} if auto-mapping is in review mode, {@code
          *     false} otherwise.
          * @return The updated {@code Builder} object.
-         * @deprecated
+         * @deprecated Removed in 3.0. The SDK does not read this setting, and it has no
+         *     replacement.
          */
         @Deprecated
         public Builder withAutoMappingReviewMode(Boolean autoMappingReviewMode) {

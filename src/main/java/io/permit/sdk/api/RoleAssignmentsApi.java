@@ -61,7 +61,10 @@ public class RoleAssignmentsApi extends BaseApi implements IRoleAssignmentsApi {
      *
      * @param client The OkHttpClient instance to use for API requests.
      * @param config The PermitConfig instance that contains the SDK configuration.
+     * @deprecated Removed in 3.0. Use {@link ApiClient#roleAssignments}, which {@link
+     *     io.permit.sdk.Permit#api} holds.
      */
+    @Deprecated
     public RoleAssignmentsApi(OkHttpClient client, PermitConfig config) {
         super(client, config, LoggerFactory.getLogger(RoleAssignmentsApi.class));
     }

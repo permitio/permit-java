@@ -53,7 +53,10 @@ public class TenantsApi extends BaseApi implements ITenantsApi {
      *
      * @param client The OkHttpClient instance to be used for making HTTP requests.
      * @param config The PermitConfig instance that contains the SDK configuration.
+     * @deprecated Removed in 3.0. Use {@link ApiClient#tenants}, which {@link
+     *     io.permit.sdk.Permit#api} holds.
      */
+    @Deprecated
     public TenantsApi(OkHttpClient client, PermitConfig config) {
         super(client, config, LoggerFactory.getLogger(TenantsApi.class));
     }

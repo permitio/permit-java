@@ -18,6 +18,7 @@ import org.slf4j.LoggerFactory;
 
 import java.io.IOException;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * The {@code Permit} class represents the main entry point for interacting with the Permit.io SDK.
@@ -42,6 +43,7 @@ import java.util.List;
  */
 public class Permit implements IEnforcerApi {
     static final Logger logger = LoggerFactory.getLogger(Permit.class);
+    private static final AtomicBoolean WARNED = new AtomicBoolean();
     private final Enforcer enforcer;
 
     /**
@@ -77,7 +79,14 @@ public class Permit implements IEnforcerApi {
      *
      * @param config The configuration for the Permit SDK.
      */
+    @SuppressWarnings("deprecation") // The constructors are deprecated for callers only.
     public Permit(PermitConfig config) {
+        if (WARNED.compareAndSet(false, true)) {
+            logger.warn(
+                    "io.permit:permit-sdk-java 2.x will be deprecated when 3.0.0 ships. Version"
+                            + " 3.0.0 is a new artifact, io.permit:permit-java, with the package"
+                            + " io.permit.client.");
+        }
         this.config = config;
         this.api = new ApiClient(this.config);
         this.elements = api.elements;
@@ -160,6 +169,12 @@ public class Permit implements IEnforcerApi {
         return this.enforcer.getUserPermissions(input);
     }
 
+    /**
+     * Asks OPA directly for the permissions of a user, without the PDP API.
+     *
+     * @deprecated Removed in 3.0. Use {@link #getUserPermissions}, which asks the PDP.
+     */
+    @Deprecated
     @Override
     public UserPermissions getUserPermissionsFromOPA(GetUserPermissionsQuery input)
             throws IOException, PermitApiError {

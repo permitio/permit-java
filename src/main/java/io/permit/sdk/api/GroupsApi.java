@@ -52,7 +52,10 @@ public class GroupsApi extends BaseApi implements IGroupsApi {
      *
      * @param client The OkHttpClient instance used for making HTTP requests.
      * @param config The PermitConfig instance containing the SDK configuration.
+     * @deprecated Removed in 3.0. Use {@link ApiClient#groups}, which {@link
+     *     io.permit.sdk.Permit#api} holds.
      */
+    @Deprecated
     public GroupsApi(OkHttpClient client, PermitConfig config) {
         super(client, config, LoggerFactory.getLogger(GroupsApi.class));
     }
@@ -82,7 +85,10 @@ public class GroupsApi extends BaseApi implements IGroupsApi {
      * @throws PermitApiError If the Permit API returns a response with an error status code.
      * @throws PermitContextError If the configured {@link io.permit.sdk.PermitContext} does not
      *     match the required endpoint context.
+     * @deprecated Removed in 3.0. The API deprecates this route. Its replacement, {@code
+     *     permit.groups()}, uses the current one.
      */
+    @Deprecated
     @Override
     public GroupRead[] list(int page, int perPage)
             throws IOException, PermitApiError, PermitContextError {
@@ -117,7 +123,10 @@ public class GroupsApi extends BaseApi implements IGroupsApi {
      * @throws PermitApiError If the Permit API returns a response with an error status code.
      * @throws PermitContextError If the configured {@link io.permit.sdk.PermitContext} does not
      *     match the required endpoint context.
+     * @deprecated Removed in 3.0. The API deprecates this route. Its replacement, {@code
+     *     permit.groups()}, uses the current one.
      */
+    @Deprecated
     @Override
     public GroupRead[] list(int page) throws IOException, PermitApiError, PermitContextError {
         return this.list(page, 100);
@@ -132,7 +141,10 @@ public class GroupsApi extends BaseApi implements IGroupsApi {
      * @throws PermitApiError If the Permit API returns a response with an error status code.
      * @throws PermitContextError If the configured {@link io.permit.sdk.PermitContext} does not
      *     match the required endpoint context.
+     * @deprecated Removed in 3.0. The API deprecates this route. Its replacement, {@code
+     *     permit.groups()}, uses the current one.
      */
+    @Deprecated
     @Override
     public GroupRead[] list() throws IOException, PermitApiError, PermitContextError {
         return this.list(1);
@@ -147,7 +159,10 @@ public class GroupsApi extends BaseApi implements IGroupsApi {
      * @throws PermitApiError If the Permit API returns a response with an error status code.
      * @throws PermitContextError If the configured {@link io.permit.sdk.PermitContext} does not
      *     match the required endpoint context.
+     * @deprecated Removed in 3.0. The API deprecates this route. Its replacement, {@code
+     *     permit.groups()}, uses the current one.
      */
+    @Deprecated
     @Override
     public GroupRead get(String groupInstanceKey)
             throws IOException, PermitApiError, PermitContextError {
@@ -168,7 +183,10 @@ public class GroupsApi extends BaseApi implements IGroupsApi {
      * @throws PermitApiError If the Permit API returns a response with an error status code.
      * @throws PermitContextError If the configured {@link io.permit.sdk.PermitContext} does not
      *     match the required endpoint context.
+     * @deprecated Removed in 3.0. The API deprecates this route. Its replacement, {@code
+     *     permit.groups()}, uses the current one.
      */
+    @Deprecated
     @Override
     public GroupRead getByKey(String groupInstanceKey)
             throws IOException, PermitApiError, PermitContextError {
@@ -184,7 +202,10 @@ public class GroupsApi extends BaseApi implements IGroupsApi {
      * @throws PermitApiError If the Permit API returns a response with an error status code.
      * @throws PermitContextError If the configured {@link io.permit.sdk.PermitContext} does not
      *     match the required endpoint context.
+     * @deprecated Removed in 3.0. The API deprecates this route. Its replacement, {@code
+     *     permit.groups()}, uses the current one.
      */
+    @Deprecated
     @Override
     public GroupRead getById(UUID groupInstanceId)
             throws IOException, PermitApiError, PermitContextError {

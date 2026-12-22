@@ -131,7 +131,9 @@ public interface IEnforcerApi {
      * @return A UserPermissions object, that contains all the permissions granted to the user.
      * @throws PermitApiError if an error occurs while sending the authorization request to the PDP.
      * @throws IOException if could not read the content of the returned http response.
+     * @deprecated Removed in 3.0. Use {@link #getUserPermissions}, which asks the PDP.
      */
+    @Deprecated
     UserPermissions getUserPermissionsFromOPA(GetUserPermissionsQuery input)
             throws IOException, PermitApiError;
 

@@ -58,7 +58,10 @@ public class EnvironmentsApi extends BaseApi implements IEnvironmentsApi {
      *
      * @param client The OkHttpClient instance to be used for HTTP requests.
      * @param config The PermitConfig instance containing the API configuration.
+     * @deprecated Removed in 3.0. Use {@link ApiClient#environments}, which {@link
+     *     io.permit.sdk.Permit#api} holds.
      */
+    @Deprecated
     public EnvironmentsApi(OkHttpClient client, PermitConfig config) {
         super(client, config, LoggerFactory.getLogger(EnvironmentsApi.class));
     }

@@ -22,6 +22,11 @@ interface IElementsApi {
 
 /** API client for interacting with the Permit Elements API. */
 public class ElementsApi extends BaseApi implements IElementsApi {
+    /**
+     * @deprecated Removed in 3.0. Use {@link ApiClient#elements}, which {@link
+     *     io.permit.sdk.Permit#api} holds.
+     */
+    @Deprecated
     public ElementsApi(OkHttpClient client, PermitConfig config) {
         super(client, config, LoggerFactory.getLogger(ElementsApi.class));
     }

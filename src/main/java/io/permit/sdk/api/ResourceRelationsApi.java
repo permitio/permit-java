@@ -50,7 +50,10 @@ public class ResourceRelationsApi extends BaseApi implements IResourceRelationsA
      *
      * @param client The {@link OkHttpClient} instance used to send HTTP requests.
      * @param config The {@link PermitConfig} instance containing the SDK configuration.
+     * @deprecated Removed in 3.0. Use {@link ApiClient#resourceRelations}, which {@link
+     *     io.permit.sdk.Permit#api} holds.
      */
+    @Deprecated
     public ResourceRelationsApi(OkHttpClient client, PermitConfig config) {
         super(client, config, LoggerFactory.getLogger(ResourceRelationsApi.class));
     }

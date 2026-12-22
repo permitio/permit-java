@@ -117,7 +117,10 @@ public class ConditionSetRulesApi extends BaseApi implements IConditionSetRulesA
      *
      * @param client The {@link OkHttpClient} instance to be used for HTTP requests.
      * @param config The {@link PermitConfig} instance containing the Permit configuration.
+     * @deprecated Removed in 3.0. Use {@link ApiClient#conditionSetRules}, which {@link
+     *     io.permit.sdk.Permit#api} holds.
      */
+    @Deprecated
     public ConditionSetRulesApi(OkHttpClient client, PermitConfig config) {
         super(client, config, LoggerFactory.getLogger(ConditionSetRulesApi.class));
     }

@@ -50,7 +50,10 @@ public class RolesApi extends BaseApi implements IRolesApi {
      *
      * @param client The OkHttpClient instance used for making HTTP requests.
      * @param config The PermitConfig instance containing the SDK configuration.
+     * @deprecated Removed in 3.0. Use {@link ApiClient#roles}, which {@link
+     *     io.permit.sdk.Permit#api} holds.
      */
+    @Deprecated
     public RolesApi(OkHttpClient client, PermitConfig config) {
         super(client, config, LoggerFactory.getLogger(RolesApi.class));
     }

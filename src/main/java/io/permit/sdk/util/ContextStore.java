@@ -15,6 +15,11 @@ public class ContextStore {
         this.baseContext.putAll(context);
     }
 
+    /**
+     * @deprecated Removed in 3.0. The SDK does not apply transforms. Pass the final context to the
+     *     check.
+     */
+    @Deprecated
     public void registerTransform(ContextTransform transform) {
         this.transforms.add(transform);
     }
@@ -26,6 +31,10 @@ public class ContextStore {
         return derivedContext;
     }
 
+    /**
+     * @deprecated Removed in 3.0. The SDK does not call it. Pass the final context to the check.
+     */
+    @Deprecated
     public Context transform(Context initialContext) {
         Context context = new Context();
         context.putAll(initialContext);

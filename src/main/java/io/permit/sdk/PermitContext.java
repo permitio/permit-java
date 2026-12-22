@@ -84,8 +84,8 @@ public class PermitContext {
     /**
      * Returns the access level of the API key used by the SDK.
      *
-     * @deprecated replaced with {@link PermitContext#getPermittedAccessLevel}
      * @return The API key access level.
+     * @deprecated Removed in 3.0. Use {@link #getPermittedAccessLevel()}.
      */
     @Deprecated
     public ApiKeyLevel getApiKeyLevel() {
@@ -143,7 +143,11 @@ public class PermitContext {
      * @param org The organization uuid.
      * @throws PermitContextChangeError If the SDK context cannot be set due to insufficient API Key
      *     permissions.
+     * @deprecated Removed in 3.0. Its replacement, {@code permit.withScope(project, environment)},
+     *     returns a client for another scope. In 2.x, build a client for each scope with {@link
+     *     PermitConfig.Builder#withContext}.
      */
+    @Deprecated
     public void setOrganizationLevelContext(String org) throws PermitContextChangeError {
         verifyCanAccessOrg(org);
         this.contextLevel = ApiContextLevel.ORGANIZATION;
@@ -159,7 +163,11 @@ public class PermitContext {
      * @param project The project uuid.
      * @throws PermitContextChangeError If the SDK context cannot be set due to insufficient API Key
      *     permissions.
+     * @deprecated Removed in 3.0. Its replacement, {@code permit.withScope(project, environment)},
+     *     returns a client for another scope. In 2.x, build a client for each scope with {@link
+     *     PermitConfig.Builder#withContext}.
      */
+    @Deprecated
     public void setProjectLevelContext(String org, String project) throws PermitContextChangeError {
         verifyCanAccessProject(org, project);
         this.contextLevel = ApiContextLevel.PROJECT;
@@ -177,7 +185,11 @@ public class PermitContext {
      * @param environment The environment uuid.
      * @throws PermitContextChangeError If the SDK context cannot be set due to insufficient API Key
      *     permissions.
+     * @deprecated Removed in 3.0. Its replacement, {@code permit.withScope(project, environment)},
+     *     returns a client for another scope. In 2.x, build a client for each scope with {@link
+     *     PermitConfig.Builder#withContext}.
      */
+    @Deprecated
     public void setEnvironmentLevelContext(String org, String project, String environment)
             throws PermitContextChangeError {
         verifyCanAccessEnvironment(org, project, environment);

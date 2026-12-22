@@ -25,6 +25,7 @@ import java.util.List;
  * objects the test will fail. eventually we want to create an environment programmatically and then
  * extract the api key and start the test.
  */
+@SuppressWarnings("deprecation") // Covers methods that 3.0 removes.
 public class RbacE2ETest extends PermitE2ETestBase {
     private final Logger logger = LoggerFactory.getLogger(RbacE2ETest.class);
 

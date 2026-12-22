@@ -10,6 +10,7 @@ import java.net.InetSocketAddress;
 import java.net.Socket;
 
 @org.junit.jupiter.api.Tag("integration")
+@SuppressWarnings("deprecation") // Covers methods that 3.0 removes.
 public abstract class PermitE2ETestBase {
     protected static final Logger logger = LoggerFactory.getLogger(PermitE2ETestBase.class);
     protected final PermitConfig config;

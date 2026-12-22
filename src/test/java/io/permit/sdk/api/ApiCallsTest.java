@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import com.google.gson.Gson;
 import com.google.gson.JsonParser;
 
+import io.permit.sdk.Permit;
 import io.permit.sdk.PermitConfig;
 import io.permit.sdk.WireServer;
 import io.permit.sdk.openapi.models.Attributes;
@@ -38,7 +39,7 @@ class ApiCallsTest {
     }
 
     private ApiClient api() {
-        return new ApiClient(server.config().build());
+        return new Permit(server.config().build()).api;
     }
 
     @Test
@@ -132,7 +133,7 @@ class ApiCallsTest {
     }
 
     private static int readTimeout(PermitConfig.Builder config) {
-        return new ApiClient(config.build()).users.client.readTimeoutMillis();
+        return new Permit(config.build()).api.users.client.readTimeoutMillis();
     }
 
     @Test

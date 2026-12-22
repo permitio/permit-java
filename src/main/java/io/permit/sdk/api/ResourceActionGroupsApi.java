@@ -55,7 +55,10 @@ public class ResourceActionGroupsApi extends BaseApi implements IResourceActionG
      *
      * @param client The {@link OkHttpClient} instance to be used for HTTP requests.
      * @param config The {@link PermitConfig} instance containing the API configuration.
+     * @deprecated Removed in 3.0. Use {@link ApiClient#resourceActionGroups}, which {@link
+     *     io.permit.sdk.Permit#api} holds.
      */
+    @Deprecated
     public ResourceActionGroupsApi(OkHttpClient client, PermitConfig config) {
         super(client, config, LoggerFactory.getLogger(ResourceActionGroupsApi.class));
     }
