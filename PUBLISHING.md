@@ -29,6 +29,7 @@ Inspect the unsigned artifacts in `build/staging/io/permit/` and the API documen
 2. Add notes to the [changelog](CHANGELOG.md) under a heading with the version, such as
    `## 2.3.0`. Release candidates use the heading of the final version.
 3. Merge to `master`, or to a `release/*` branch for a maintenance release. Wait for `CI`.
+   Create such a branch from a commit of `master`, since `CI` fails if it starts with others.
 4. Run a [rehearsal](#rehearse-a-release).
 5. Publish a GitHub release. Name the tag after the version with no leading `v`, such as
    `2.3.0` or `3.0.0-rc.1`. Mark a release candidate as a prerelease. For a maintenance

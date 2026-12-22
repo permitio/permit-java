@@ -205,10 +205,15 @@ function sha256(content: string) {
 
 test('a changed file or a replaced manifest stops the release', (context) => {
   const directory = candidate(tempDirectory(context));
-  const manifest = `${sha256(`content of ${STEM}.jar`)}  ${STEM}.jar\n`;
+  const manifest = BUILT.map((file) => `${sha256(`content of ${file}`)}  ${file}\n`).join('');
   const run = () =>
     spawnSync('bash', [join(SCRIPTS, 'check-files.sh'), directory, sha256(manifest)]).status;
   writeFileSync(join(directory, 'SHA256SUMS'), manifest);
+  assert.equal(run(), 0);
+  // The publish job attests every JAR of the folder, so a file outside the manifest is refused.
+  writeFileSync(join(directory, 'extra.jar'), 'extra');
+  assert.notEqual(run(), 0);
+  rmSync(join(directory, 'extra.jar'));
   assert.equal(run(), 0);
   writeFileSync(join(directory, `${STEM}.jar`), 'replaced');
   assert.notEqual(run(), 0);

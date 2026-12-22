@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -179,6 +179,40 @@ esac
   assert.equal(scan('1 commits scanned. stderr is not empty', 0), 2);
   assert.equal(scan('1 commits scanned.', 10), 1);
   assert.equal(scan('1 commits scanned.', 127), 2);
+});
+
+test('a new release branch needs no scan only if master has all its commits', (context) => {
+  const folder = tempDirectory(context);
+  const git = (...args: string[]) =>
+    execFileSync(
+      'git',
+      ['-c', 'user.name=Test', '-c', 'user.email=test@example.com', '-C', folder, ...args],
+      { encoding: 'utf8' },
+    ).trim();
+  const commit = (message: string) => {
+    git('-c', 'commit.gpgsign=false', 'commit', '--quiet', '--allow-empty', '-m', message);
+    return git('rev-parse', 'HEAD');
+  };
+  git('init', '--quiet');
+  const older = commit('older');
+  git('update-ref', 'refs/remotes/origin/master', commit('newer'));
+  const unreviewed = commit('unreviewed');
+  const created = (head: string) =>
+    spawnSync('bash', [join(import.meta.dirname, 'scan-commits.sh')], {
+      cwd: folder,
+      encoding: 'utf8',
+      env: {
+        PATH: process.env['PATH'],
+        RUNNER_TEMP: folder,
+        SCAN_BASE: '0'.repeat(40),
+        SCAN_HEAD: head,
+      },
+    });
+  const fromMaster = created(older);
+  assert.equal(fromMaster.status, 0, fromMaster.stderr);
+  const refused = created(unreviewed);
+  assert.equal(refused.status, 2);
+  assert.match(refused.stderr, /not on master/u);
 });
 
 test('coverage and nonempty test reports are required even when Gradle succeeds', (context) => {

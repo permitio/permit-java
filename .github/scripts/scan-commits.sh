@@ -5,6 +5,16 @@ if [[ $(git rev-parse --is-shallow-repository) != false ]]; then
   echo "::error::The secret scan requires a full checkout." >&2
   exit 2
 fi
+# The event of a new branch has no base. Its commits were scanned already if master has them.
+if [[ $SCAN_BASE =~ ^0{40}$ ]]; then
+  if git merge-base --is-ancestor "$SCAN_HEAD" refs/remotes/origin/master; then
+    echo "The new branch has only commits that were scanned on master."
+    exit 0
+  fi
+  echo "::error::The new branch has commits that are not on master. Create it from a commit of" \
+    "master, then add others with a pull request." >&2
+  exit 2
+fi
 for sha in "$SCAN_BASE" "$SCAN_HEAD"; do
   if [[ ! $sha =~ ^[a-f0-9]{40}$ ]] || ! git cat-file -e "$sha^{commit}"; then
     echo "::error::A secret scan endpoint is missing. Check the event and fetch depth." >&2
