@@ -3,6 +3,7 @@ package io.permit.sdk.api;
 import static org.junit.jupiter.api.Assertions.*;
 
 import com.google.gson.Gson;
+import com.google.gson.JsonParseException;
 import com.google.gson.JsonParser;
 
 import io.permit.sdk.Permit;
@@ -11,6 +12,7 @@ import io.permit.sdk.WireServer;
 import io.permit.sdk.openapi.models.Attributes;
 import io.permit.sdk.openapi.models.DerivedRoleSettings;
 import io.permit.sdk.openapi.models.RelationRead;
+import io.permit.sdk.openapi.models.ResourceActionGroupRead;
 import io.permit.sdk.openapi.models.ResourceInstanceUpdate;
 
 import org.junit.jupiter.api.AfterEach;
@@ -24,6 +26,7 @@ import java.net.SocketTimeoutException;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 class ApiCallsTest {
     private WireServer server;
@@ -130,6 +133,70 @@ class ApiCallsTest {
         assertEquals(
                 "{\"department\":\"finance\",\"level\":3}",
                 sentAttributes(new DocumentAttributes().withAdditionalProperty("level", 3)));
+    }
+
+    /** An action group as the API sends it, with ids of 32 digits. */
+    private static String actionGroup(String id) {
+        return "{\"key\":\"editing\",\"name\":\"Editing\",\"actions\":[\"read\"],"
+                + ("\"id\":" + id + ",\"organization_id\":\"ffbc5d481d3942bd8af03cfed98eb156\",")
+                + "\"project_id\":\"ffbc5d481d3942bd8af03cfed98eb157\","
+                + "\"environment_id\":\"ffbc5d481d3942bd8af03cfed98eb158\","
+                + "\"resource_id\":\"ffbc5d481d3942bd8af03cfed98eb159\","
+                + "\"created_at\":\"2026-12-22T20:00:01+00:00\","
+                + "\"updated_at\":\"2026-12-22T20:00:01.123456+00:00\"}";
+    }
+
+    @ParameterizedTest
+    @ValueSource(
+            strings = {
+                "35e2a6ea1d3942bd8af03cfed98eb156",
+                "35e2a6ea-1d39-42bd-8af0-3cfed98eb156",
+                "35E2A6EA1D3942BD8AF03CFED98EB156"
+            })
+    void actionGroupsAreRead(String id) throws Exception {
+        server.response = actionGroup("\"" + id + "\"");
+        ResourceActionGroupRead group = api().resourceActionGroups.get("document", "editing");
+        assertEquals(UUID.fromString("35e2a6ea-1d39-42bd-8af0-3cfed98eb156"), group.id);
+        assertEquals("ffbc5d48-1d39-42bd-8af0-3cfed98eb156", group.organizationId.toString());
+        assertEquals("ffbc5d48-1d39-42bd-8af0-3cfed98eb157", group.projectId.toString());
+        assertEquals("ffbc5d48-1d39-42bd-8af0-3cfed98eb158", group.environmentId.toString());
+        assertEquals("ffbc5d48-1d39-42bd-8af0-3cfed98eb159", group.resourceId.toString());
+        assertEquals(1_123, group.updatedAt.getTime() % 60_000);
+        server.response = "[" + server.response + "]";
+        assertEquals(group.id, api().resourceActionGroups.list("document")[0].id);
+        assertTrue(
+                new Gson()
+                        .toJson(group)
+                        .contains("\"id\":\"35e2a6ea-1d39-42bd-8af0-3cfed98eb156\""));
+    }
+
+    @Test
+    void anActionGroupWithoutAnIdHasNone() throws Exception {
+        server.response = actionGroup("null");
+        assertNull(api().resourceActionGroups.get("document", "editing").id);
+    }
+
+    @ParameterizedTest
+    @ValueSource(
+            strings = {
+                "\"\"",
+                "\"editing\"",
+                "\"1-1-1-1-1\"",
+                "\"35e2a6ea1d3942bd8af03cfed98eb15\"",
+                "\"35e2a6ea1d3942bd8af03cfed98eb1567\"",
+                "\"35e2a6ea1d3942bd8af03cfed98eb15g\"",
+                "\"35e2a6ea1d39-42bd-8af0-3cfed98eb156\"",
+                "35",
+                "true",
+                "{}"
+            })
+    void otherActionGroupIdsAreErrors(String id) {
+        server.response = actionGroup(id);
+        JsonParseException refused =
+                assertThrows(
+                        JsonParseException.class,
+                        () -> api().resourceActionGroups.get("document", "editing"));
+        assertTrue(refused.getMessage().contains("$.id"), refused.getMessage());
     }
 
     private static int readTimeout(PermitConfig.Builder config) {

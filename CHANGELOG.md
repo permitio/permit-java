@@ -13,6 +13,8 @@ This history covers stable numbered versions. Version 2.3.0 and later are on
 - `resourceRelations.list` reads the paginated reply of the API.
 - `resourceRoles.updateRoleDerivationConditions` sends `PUT`, the method the API defines.
 - `Attributes` carries free-form values, so `resourceInstances.update` can send attributes.
+- `resourceActionGroups` reads the ids that the API sends, which have no dashes. Before, every
+  call that returned an action group failed.
 - The read timeout of proxied facts calls is ten seconds longer than the facts sync wait.
 - Members that 3.0 removes are marked as deprecated. Their Javadoc names a replacement, or
   says that there is none.

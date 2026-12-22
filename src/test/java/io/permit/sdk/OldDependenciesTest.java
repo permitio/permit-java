@@ -66,6 +66,7 @@ class OldDependenciesTest {
                 Permit permit = new Permit(server.config().build());
                 checks(server, permit);
                 attributes(server, permit);
+                actionGroups(server, permit);
             } catch (Exception failed) {
                 throw new AssertionError(failed);
             }
@@ -89,6 +90,13 @@ class OldDependenciesTest {
             assertEquals("{\"attributes\":{\"level\":3}}", server.only().body());
             Attributes read = new Gson().fromJson("{\"level\":3}", Attributes.class);
             assertEquals(attributes.getAdditionalProperties(), read.getAdditionalProperties());
+        }
+
+        private static void actionGroups(WireServer server, Permit permit) throws Exception {
+            server.response = "{\"id\":\"35e2a6ea1d3942bd8af03cfed98eb156\"}";
+            assertEquals(
+                    "35e2a6ea-1d39-42bd-8af0-3cfed98eb156",
+                    permit.api.resourceActionGroups.get("document", "editing").id.toString());
         }
     }
 }
