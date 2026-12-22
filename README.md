@@ -80,6 +80,18 @@ If `settings.gradle` declares the repositories in `dependencyResolutionManagemen
 `maven` block there instead. A company proxy such as Artifactory or Nexus needs
 `https://maven.permit.io` as a remote repository.
 
+The SDK uses OkHttp 4.12. If your application uses OkHttp 5, declare both
+`com.squareup.okhttp3:okhttp` and `com.squareup.okhttp3:okhttp-jvm` with the same 5.x version.
+With `okhttp-jvm` alone, the classpath has the classes of both versions.
+
+Spring Boot 2.7 to 3.2 manage an older OkHttp. To get the certificate fix of OkHttp 4.12.1 there,
+set the `okhttp.version` property to `4.12.1`. This also updates Okio.
+
+The SDK logs through SLF4J 1.7 or 2 and does not bring a provider such as Logback. In Maven, if
+your application uses Logback 1.3 or later, or another SLF4J 2 provider, declare
+`org.slf4j:slf4j-api` 2.x in your POM. Otherwise Maven can select version 1.7 from the SDK, and
+no logs appear. Spring Boot 3 already manages this version.
+
 ## Check a permission
 
 Suppose Alice wants to read a report. Create a `document` resource with a `read` action in

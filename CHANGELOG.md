@@ -14,10 +14,25 @@ This history covers stable numbered versions. Version 2.3.0 and later are on
 - `resourceRoles.updateRoleDerivationConditions` sends `PUT`, the method the API defines.
 - `Attributes` carries free-form values, so `resourceInstances.update` can send attributes.
 - The read timeout of proxied facts calls is ten seconds longer than the facts sync wait.
-- Members that 3.0 removes are marked as deprecated, and their Javadoc names a replacement.
+- Members that 3.0 removes are marked as deprecated. Their Javadoc names a replacement, or
+  says that there is none.
 - The first `Permit` client of a process logs one warning: 2.x will be deprecated when 3.0.0
   ships. Version 3.0.0 is a new artifact, `io.permit:permit-java`, with the package
   `io.permit.client`.
+- The clients do not follow HTTP redirects. Configure the final PDP and API addresses.
+- Debug logs no longer contain request URLs, response bodies or the configuration.
+- The SDK uses OkHttp 4.12, as 2.2.5 did. It also runs with the OkHttp 4.9 and 4.10 that Spring
+  Boot 2.7 and 3.0 manage.
+- The SDK depends only on OkHttp, Gson and SLF4J 1.7, and also runs with SLF4J 2. It no longer
+  brings Logback, so an application that has no SLF4J provider of its own must add one to see
+  logs.
+- A Maven application that declares the SDK before Logback 1.3 or later, or another SLF4J 2
+  provider, must declare `org.slf4j:slf4j-api` 2.x itself to see logs.
+- An application that uses a library that only the SDK brought, such as Guava, Jackson or
+  `jakarta.annotation-api`, must declare it.
+- The SDK brings Gson 2.15 instead of 2.9. Nested attributes that are written as an anonymous
+  class, such as `new HashMap() {{ put("level", 3); }}`, are now sent. Gson 2.9 left them out,
+  so a policy that reads them can now decide differently.
 
 ## 2.2
 

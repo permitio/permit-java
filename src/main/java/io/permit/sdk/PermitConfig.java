@@ -32,6 +32,9 @@ public class PermitConfig {
     private static final String defaultVersion = "unknown";
 
     private static String normalizeBaseUrl(String value) {
+        if (value == null) {
+            return null;
+        }
         int end = value.length();
         while (end > 0 && value.charAt(end - 1) == '/') {
             end--;
