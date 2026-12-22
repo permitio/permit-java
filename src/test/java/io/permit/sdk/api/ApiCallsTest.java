@@ -9,10 +9,12 @@ import com.google.gson.JsonParser;
 import io.permit.sdk.Permit;
 import io.permit.sdk.PermitConfig;
 import io.permit.sdk.WireServer;
+import io.permit.sdk.openapi.models.AttributeType;
 import io.permit.sdk.openapi.models.Attributes;
 import io.permit.sdk.openapi.models.DerivedRoleSettings;
 import io.permit.sdk.openapi.models.RelationRead;
 import io.permit.sdk.openapi.models.ResourceActionGroupRead;
+import io.permit.sdk.openapi.models.ResourceAttributeCreate;
 import io.permit.sdk.openapi.models.ResourceInstanceUpdate;
 
 import org.junit.jupiter.api.AfterEach;
@@ -197,6 +199,29 @@ class ApiCallsTest {
                         JsonParseException.class,
                         () -> api().resourceActionGroups.get("document", "editing"));
         assertTrue(refused.getMessage().contains("$.id"), refused.getMessage());
+    }
+
+    @ParameterizedTest
+    @ValueSource(
+            strings = {
+                "bool",
+                "number",
+                "string",
+                "time",
+                "array",
+                "json",
+                "object",
+                "object_array"
+            })
+    void attributeTypesAreReadAndSent(String type) throws Exception {
+        String attribute = "{\"key\":\"owner\",\"type\":\"" + type + "\"}";
+        server.response = attribute;
+        AttributeType read = api().resourceAttributes.get("document", "owner").type;
+        assertEquals(AttributeType.fromValue(type), read);
+        api().resourceAttributes.create("document", new ResourceAttributeCreate("owner", read));
+        assertEquals(attribute, server.requests.get(1).body());
+        server.response = "{\"key\":\"document\",\"attributes\":{\"owner\":" + attribute + "}}";
+        assertEquals(read, api().resources.get("document").attributes.get("owner").type);
     }
 
     private static int readTimeout(PermitConfig.Builder config) {

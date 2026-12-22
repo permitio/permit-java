@@ -27,7 +27,11 @@ public enum AttributeType {
     @SerializedName("array")
     ARRAY("array"),
     @SerializedName("json")
-    JSON("json");
+    JSON("json"),
+    @SerializedName("object")
+    OBJECT("object"),
+    @SerializedName("object_array")
+    OBJECT_ARRAY("object_array");
     private final String value;
     private final static Map<String, AttributeType> CONSTANTS = new HashMap<String, AttributeType>();
 
