@@ -12,7 +12,7 @@ of `./gradlew`.
 
 The build compiles the SDK and examples for Java 8, runs local tests and formatting checks,
 and generates Javadoc and the JaCoCo report. The `stage` task writes unsigned files under
-`build/staging/io/permit/permit-sdk-java/` for inspection. It does not publish them.
+`build/staging/io/permit/` for inspection. It does not publish them.
 
 For a shorter development cycle, run the checks related to your change.
 

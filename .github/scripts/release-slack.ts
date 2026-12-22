@@ -19,13 +19,16 @@ import {
 } from '#ci/slack.ts';
 
 export const SECRET_NAME = 'PERMITIO_RND_SLACK_WEBHOOK_URL';
-const PACKAGE = 'io.permit:permit-sdk-java';
-const REGISTRY_URL = 'https://central.sonatype.com/artifact/io.permit/permit-sdk-java';
+const REPOSITORY_URL = 'https://maven.permit.io';
 
 export const RELEASE_JOBS = [
+  { name: 'Check the release', variable: 'VALIDATE_RESULT' },
   { name: 'Build and test', variable: 'BUILD_RESULT' },
-  { name: 'Publish to Maven Central and GitHub Packages', variable: 'PUBLISH_RESULT' },
-  { name: 'Verify publications', variable: 'VERIFY_RESULT' },
+  { name: 'Sign and stage', variable: 'STAGE_RESULT' },
+  { name: 'Test the staged copy', variable: 'TEST_STAGED_RESULT' },
+  { name: 'Check the second approval', variable: 'CHECK_APPROVAL_RESULT' },
+  { name: 'Publish to maven.permit.io', variable: 'PUBLISH_RESULT' },
+  { name: 'Verify the published release', variable: 'VERIFY_RESULT' },
 ] as const;
 
 /** Build the release announcement or list the gates that prevented completion. */
@@ -39,6 +42,14 @@ export function buildReleasePayload(env: Env): SlackPayload {
   }
   const title = escapeMrkdwn(env['RELEASE_NAME'] || tag, 150) || 'View release';
   const link = `<${url}|${title}>`;
+  // The first job names the artifact. If that job failed, the name is unknown.
+  const artifact = env['ARTIFACT_ID'] || 'permit-java';
+  if (!/^permit(?:-sdk)?-java$/u.test(artifact)) {
+    throw new InputError('ARTIFACT_ID must be an artifact of this repository.');
+  }
+  const sdk = env['ARTIFACT_ID'] ? `io.permit:${artifact}` : 'the Java SDK';
+  const folder = `${REPOSITORY_URL}/io/permit/${artifact}`;
+  const copied = jobResult(env, 'GITHUB_PACKAGES_RESULT');
   const jobs = RELEASE_JOBS.map(({ name, variable }) => ({
     name,
     result: jobResult(env, variable),
@@ -52,12 +63,12 @@ export function buildReleasePayload(env: Env): SlackPayload {
     );
     const checkRegistry = env['PUBLISH_RESULT'] !== 'skipped';
     const advice = checkRegistry
-      ? `\nCheck <${REGISTRY_URL}|Maven Central> and GitHub Packages before retrying.`
+      ? `\nCheck the <${folder}/maven-metadata.xml|published versions> before retrying.`
       : '';
     return {
-      text: `:x: Release failed for ${PACKAGE} ${escapeMrkdwn(tag)}. ${reason}.`,
+      text: `:x: Release failed for ${sdk} ${escapeMrkdwn(tag)}. ${reason}.`,
       blocks: [
-        header(`:x: Release failed for ${PACKAGE} ${tag}`),
+        header(`:x: Release failed for ${sdk} ${tag}`),
         section(`${link}\n${lines.join('\n')}${advice}`),
         contextBlock(context),
       ],
@@ -69,16 +80,17 @@ export function buildReleasePayload(env: Env): SlackPayload {
   const prerelease = matching(env, 'RELEASE_PRERELEASE', /^(?:true|false)$/u) === 'true';
   const number = '(?:0|[1-9][0-9]*)';
   const version = new RegExp(`^${number}\\.${number}\\.${number}`, 'u');
-  const suffix = new RegExp(`^-[a-z][a-z0-9-]*(?:\\.${number})?$`, 'u');
+  const suffix = /^-rc\.[1-9][0-9]*$/u;
   const label = tag.replace(version, '');
   if (!version.test(tag) || (prerelease ? !suffix.test(label) : label !== '')) {
     throw new InputError('The published tag must agree with the prerelease flag.');
   }
-  const kind = prerelease ? 'Pre-release' : 'Latest release';
-  const artifact = `<${REGISTRY_URL}/${tag}|${PACKAGE} ${tag}>`;
+  const kind = prerelease ? 'Pre-release' : 'Release';
+  const pom = `<${folder}/${tag}/${artifact}-${tag}.pom|${sdk} ${tag}>`;
+  const note = copied === 'success' ? '' : `\n:warning: Copy to GitHub Packages ${ended(copied)}.`;
   return {
-    text: `:rocket: ${PACKAGE} ${tag} is available on Maven Central and GitHub Packages.`,
-    blocks: [section(`:rocket: *${kind}*\n${artifact} · ${link}`), contextBlock(context)],
+    text: `:rocket: ${sdk} ${tag} is available on maven.permit.io.`,
+    blocks: [section(`:rocket: *${kind}*\n${pom} · ${link}${note}`), contextBlock(context)],
     unfurl_links: false,
     unfurl_media: false,
   };

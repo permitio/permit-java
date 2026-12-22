@@ -1,20 +1,23 @@
 # Java SDK changelog
 
-This history covers stable numbered versions on [Maven Central][central]. See
+This history covers stable numbered versions. Version 2.3.0 and later are on
+`https://maven.permit.io`. Earlier versions are on [Maven Central][central]. See
 [GitHub tags][tags] for prereleases and intermediate builds, and the
 [migration guide](MIGRATION.md) for breaking changes.
 
-## 2.3
+## 2.3.0
 
-- **2.3.0**
-  - `resourceRelations.list` reads the paginated reply of the API.
-  - `resourceRoles.updateRoleDerivationConditions` sends `PUT`, the method the API defines.
-  - `Attributes` carries free-form values, so `resourceInstances.update` can send attributes.
-  - The read timeout of proxied facts calls is ten seconds longer than the facts sync wait.
-  - Members that 3.0 removes are marked as deprecated, and their Javadoc names a replacement.
-  - The first `Permit` client of a process logs one warning: 2.x will be deprecated when 3.0.0
-    ships. Version 3.0.0 is a new artifact, `io.permit:permit-java`, with the package
-    `io.permit.client`.
+- The SDK moved to `https://maven.permit.io` and is no longer published to Maven Central.
+  Add the repository as shown in the [install instructions](README.md#install). The
+  coordinates `io.permit:permit-sdk-java` stay the same.
+- `resourceRelations.list` reads the paginated reply of the API.
+- `resourceRoles.updateRoleDerivationConditions` sends `PUT`, the method the API defines.
+- `Attributes` carries free-form values, so `resourceInstances.update` can send attributes.
+- The read timeout of proxied facts calls is ten seconds longer than the facts sync wait.
+- Members that 3.0 removes are marked as deprecated, and their Javadoc names a replacement.
+- The first `Permit` client of a process logs one warning: 2.x will be deprecated when 3.0.0
+  ships. Version 3.0.0 is a new artifact, `io.permit:permit-java`, with the package
+  `io.permit.client`.
 
 ## 2.2
 

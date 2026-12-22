@@ -53,7 +53,10 @@ test('Dependabot updates the private workflow tooling at the repository root', (
 });
 
 test('CI protects every PR and requires every relevant job', () => {
-  assert.deepEqual(workflow.on, { pull_request: null, push: { branches: ['master'] } });
+  assert.deepEqual(workflow.on, {
+    pull_request: null,
+    push: { branches: ['master', 'release/*'] },
+  });
   assert.deepEqual(workflow.permissions, { contents: 'read' });
   for (const job of Object.values(jobs)) {
     if (job.uses) {
@@ -178,40 +181,6 @@ esac
   assert.equal(scan('1 commits scanned.', 127), 2);
 });
 
-test('a release must be published from a matching tag on master', (context) => {
-  const folder = tempDirectory(context);
-  writeFileSync(
-    join(folder, 'git'),
-    `#!/usr/bin/env bash
-set -euo pipefail
-case "$1" in
-  rev-parse) echo "$GITHUB_SHA" ;;
-  merge-base) test "$ANCESTOR" = true && test "$4" = refs/remotes/origin/master ;;
-  *) exit 2 ;;
-esac
-`,
-    { mode: 0o700 },
-  );
-  const run = (tag: string, prerelease: boolean, ancestor = true) =>
-    spawnSync('bash', ['.github/scripts/check-release.sh'], {
-      env: {
-        PATH: `${folder}:${process.env['PATH']}`,
-        GITHUB_SHA: 'a'.repeat(40),
-        GITHUB_REF: `refs/tags/${tag}`,
-        RELEASE_TAG: tag,
-        RELEASE_PRERELEASE: String(prerelease),
-        ANCESTOR: String(ancestor),
-      },
-    }).status;
-  assert.equal(run('1.2.3', false), 0);
-  assert.equal(run('1.2.3-rc.1', true), 0);
-  assert.equal(run('1.2.3', true), 1);
-  assert.equal(run('1.2.3', false, false), 1);
-  for (const tag of ['1.2', 'v1.2.3', '1.2.3/../abc']) {
-    assert.equal(run(tag, false), 1);
-  }
-});
-
 test('coverage and nonempty test reports are required even when Gradle succeeds', (context) => {
   const folder = tempDirectory(context);
   const tests = join(folder, 'build/test-results/test');
@@ -260,56 +229,4 @@ echo "~"
   assert.equal(run(), 1);
   reports(3, 0, 1);
   assert.equal(run(), 0);
-});
-
-test('only a published release can deploy the checked files', () => {
-  const release = parse(readFileSync('.github/workflows/publish.yaml', 'utf8')) as {
-    on: { release: { types: string[] } };
-    jobs: { build: { uses: string }; publish: Job & { needs: string; environment: string } };
-  };
-  assert.deepEqual(release.on, { release: { types: ['published'] } });
-  assert.equal(release.jobs.build.uses, './.github/workflows/build.yml');
-  assert.equal(release.jobs.publish.needs, 'build');
-  assert.equal(release.jobs.publish.environment, 'release');
-  assert.doesNotMatch(JSON.stringify(release.jobs.publish.steps), /gradlew/u);
-});
-
-test('Central must confirm publication, including after pending states', (context) => {
-  const folder = tempDirectory(context);
-  writeFileSync(
-    join(folder, 'curl'),
-    `#!/usr/bin/env bash
-set -euo pipefail
-[[ $* != *"Authorization"* ]]
-[[ $(cat) == "Authorization: Bearer "* ]]
-if [[ $* == *upload* ]]; then
-  echo "$DEPLOYMENT"
-elif [[ -e "$RUNNER_TEMP/pending" ]]; then
-  printf '{"deploymentState":"%s"}' "$RESULT"
-else
-  touch "$RUNNER_TEMP/pending"
-  echo '{"deploymentState":"PENDING"}'
-fi
-`,
-    { mode: 0o700 },
-  );
-  writeFileSync(join(folder, 'sleep'), '#!/usr/bin/env bash\nset -euo pipefail\nexit 0\n', {
-    mode: 0o700,
-  });
-  const run = (result: string, deployment = 'a'.repeat(36), password = 'fixture') =>
-    spawnSync('bash', ['.github/scripts/central.sh'], {
-      env: {
-        PATH: `${folder}:${process.env['PATH']}`,
-        RUNNER_TEMP: folder,
-        MAVEN_CENTRAL_USERNAME: 'example',
-        MAVEN_CENTRAL_PASSWORD: password,
-        DEPLOYMENT: deployment,
-        RESULT: result,
-      },
-    }).status;
-  assert.equal(run('PUBLISHED'), 0);
-  assert.equal(run('FAILED'), 1);
-  assert.equal(run('UNKNOWN'), 1);
-  assert.equal(run('PUBLISHED', 'bad-id'), 1);
-  assert.equal(run('PUBLISHED', 'a'.repeat(36), ''), 1);
 });
