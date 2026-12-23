@@ -375,8 +375,8 @@ test('the workflow asks for two approvals and publishes only tested files', () =
   assert.equal(concurrency.queue, 'max');
   assert.equal(concurrency['cancel-in-progress'], false);
   const approved = Object.keys(jobs).filter((name) => jobs[name]?.environment !== undefined);
-  assert.deepEqual(approved, ['stage', 'publish']);
-  assert.equal(jobs['stage']?.environment, 'release');
+  assert.deepEqual(approved, ['sign', 'publish']);
+  assert.equal(jobs['sign']?.environment, 'release');
   assert.equal(jobs['publish']?.environment, 'release-publish');
   // Naming a missing environment creates it without protection, so check before each use.
   const steps = (name: string) => JSON.stringify(jobs[name]?.steps);
@@ -393,21 +393,40 @@ test('the workflow asks for two approvals and publishes only tested files', () =
     );
     assert.equal(jobs[name]?.permissions?.['actions'], 'read');
   }
-  assert.equal(jobs['check-approval']?.needs, 'test-staged');
+  assert.equal(jobs['check-approval']?.needs, 'test-signed');
   assert.deepEqual(jobs['publish'].needs, [
     'validate',
     'build',
-    'stage',
-    'test-staged',
+    'sign',
+    'test-signed',
     'check-approval',
   ]);
   assert.equal(jobs['publish'].if, "github.event_name == 'release'");
   for (const [name, job] of Object.entries(jobs)) {
-    const cloud = job.permissions?.['id-token'] === 'write';
-    assert.equal(cloud, approved.includes(name));
+    const text = JSON.stringify(job);
+    // The key of the app and the signing key are secrets of the environments with an approval.
+    assert.equal(/MAVEN_APP_PRIVATE_KEY/u.test(text), name === 'publish');
+    assert.equal(/GPG_SIGNING_KEY/u.test(text), name === 'sign');
+    assert.equal(job.permissions?.['attestations'] === 'write', name === 'publish');
     // Nothing that resolves or builds a project may run beside the credentials.
-    if (cloud) assert.doesNotMatch(JSON.stringify(job.steps), /gradlew|mvn|consumer\.sh/u);
+    if (approved.includes(name)) assert.doesNotMatch(text, /gradlew|mvn|consumer\.sh/u);
   }
+  // The app gets a token for one repository, after the attestation that its check needs.
+  const publishing = jobs['publish'].steps ?? [];
+  const position = (pattern: RegExp) =>
+    publishing.findIndex(({ uses, run }) => pattern.test(uses ?? run ?? ''));
+  const app = publishing[position(/create-github-app-token@/u)]?.with;
+  assert.equal(app?.['repositories'], 'maven');
+  assert.deepEqual(
+    Object.entries(app ?? {}).filter(([name]) => name.startsWith('permission-')),
+    [
+      ['permission-contents', 'write'],
+      ['permission-pull-requests', 'write'],
+      ['permission-checks', 'read'],
+      ['permission-statuses', 'read'],
+    ],
+  );
+  assert.ok(position(/actions\/attest@/u) < position(/publish-maven\.sh/u));
   // The message must fit the workflow that released, but a rejected commit gets no secret.
   assert.equal(
     jobs['notify']?.steps?.[0]?.with?.['ref'],
@@ -419,5 +438,5 @@ test('the workflow asks for two approvals and publishes only tested files', () =
     jobs[name]?.needs?.includes('github-packages'),
   );
   assert.deepEqual(waiting, ['notify']);
-  assert.doesNotMatch(source, /central|sonatype/iu);
+  assert.doesNotMatch(source, /central|sonatype|google/iu);
 });

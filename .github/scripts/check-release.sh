@@ -28,7 +28,7 @@ release)
   fi
   ;;
 workflow_dispatch)
-  # A version of its own keeps rehearsal files away from the staged copy of a real release.
+  # A version of its own, so nobody can mistake the files of a rehearsal for a release.
   version=$declared-rehearsal.$GITHUB_RUN_ID
   ;;
 *) fail "Releases cannot start from a $GITHUB_EVENT_NAME event." ;;

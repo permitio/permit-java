@@ -18,9 +18,9 @@ The current stable 2.x line and `master` are the targets for security fixes. If 
 confirm the affected behavior on the latest stable version. Mention older affected versions
 in your report.
 
-The maintainers confirm the impact privately and work on a fix or mitigation. They coordinate
-a disclosure date with you once a remedy is available. Please keep the details private until
-that date.
+The maintainers answer a report within 7 days. They confirm the impact privately, and release a fix
+or publish an advisory within 90 days of the report. They coordinate the disclosure date with you.
+Please keep the details private until that date.
 
 ## Protecting the client
 

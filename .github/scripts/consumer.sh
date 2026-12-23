@@ -9,8 +9,8 @@ package=$(bash "$scripts/release-line.sh" package)
 java_home_variable=JAVA_HOME_${java}_X64
 oldest_java=${!java_home_variable:?Install Java $java with setup-java}
 jar=io/permit/$ARTIFACT_ID/$RELEASE_VERSION/$ARTIFACT_ID-$RELEASE_VERSION.jar
-expected=$(awk -v path="$jar" '$2 == path {print $1}' "$RUNNER_TEMP/staged/SHA256SUMS")
-: "${expected:?The staged manifest does not list the JAR}"
+expected=$(awk -v path="$jar" '$2 == path {print $1}' "$RUNNER_TEMP/signed/SHA256SUMS")
+: "${expected:?The signed manifest does not list the JAR}"
 
 project=$(mktemp -d "$RUNNER_TEMP/consumer.XXXXXXXX")
 cp "$scripts"/consumer/* "$project/"
@@ -36,7 +36,7 @@ run_consumer() {
   entry=$(tr ':' '\n' <<<"$classpath" | grep -F "/$ARTIFACT_ID-$RELEASE_VERSION.jar")
   actual=$(sha256sum "$entry" | cut -d ' ' -f 1)
   if [[ $actual != "$expected" ]]; then
-    echo "::error::$tool resolved a JAR with other bytes than the staged one."
+    echo "::error::$tool resolved a JAR with other bytes than the signed one."
     exit 1
   fi
   echo "$tool resolved io.permit:$ARTIFACT_ID:$RELEASE_VERSION from $repository"

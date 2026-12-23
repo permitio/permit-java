@@ -11,7 +11,7 @@ const stopped = {
   VERIFY_RESULT: 'skipped',
   GITHUB_PACKAGES_RESULT: 'skipped',
 };
-const notStaged = { ...stopped, STAGE_RESULT: 'skipped', TEST_STAGED_RESULT: 'skipped' };
+const notSigned = { ...stopped, SIGN_RESULT: 'skipped', TEST_SIGNED_RESULT: 'skipped' };
 const release = {
   ...RUNNER_ENV,
   [SECRET_NAME]: WEBHOOK,
@@ -19,8 +19,8 @@ const release = {
   GITHUB_REF_NAME: '1.2.3',
   VALIDATE_RESULT: 'success',
   BUILD_RESULT: 'success',
-  STAGE_RESULT: 'success',
-  TEST_STAGED_RESULT: 'success',
+  SIGN_RESULT: 'success',
+  TEST_SIGNED_RESULT: 'success',
   CHECK_APPROVAL_RESULT: 'success',
   PUBLISH_RESULT: 'success',
   VERIFY_RESULT: 'success',
@@ -64,9 +64,9 @@ export const RELEASE_PREVIEWS: MessagePreview[] = [
         run: main,
       },
       {
-        name: 'staged-copy-failed',
-        when: 'The staged copy did not work in a consumer project.',
-        env: { ...release, TEST_STAGED_RESULT: 'failure', ...stopped },
+        name: 'signed-files-failed',
+        when: 'The signed files did not work in a consumer project.',
+        env: { ...release, TEST_SIGNED_RESULT: 'failure', ...stopped },
         run: main,
       },
       {
@@ -81,7 +81,7 @@ export const RELEASE_PREVIEWS: MessagePreview[] = [
         env: {
           ...release,
           BUILD_RESULT: 'failure',
-          ...notStaged,
+          ...notSigned,
         },
         run: main,
       },
@@ -97,7 +97,7 @@ export const RELEASE_PREVIEWS: MessagePreview[] = [
         env: {
           ...release,
           BUILD_RESULT: 'cancelled',
-          ...notStaged,
+          ...notSigned,
         },
         run: main,
       },

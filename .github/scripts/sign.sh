@@ -14,7 +14,7 @@ mkdir -p "$signed"
 cp "$RUNNER_TEMP/candidate/$stem"{.jar,-sources.jar,-javadoc.jar,.pom,.module} "$signed/"
 cd "$signed"
 for file in *.jar *.pom *.module; do
-  # A signature contains its time. Reuse the ones a previous attempt uploaded.
+  # A signature contains its time, so keep the ones of a version that is already published.
   if [[ ! -e $file.asc ]]; then
     printf '%s\n' "$GPG_SIGNING_PASSPHRASE" |
       gpg --batch --pinentry-mode loopback --passphrase-fd 0 --armor --detach-sign "$file"

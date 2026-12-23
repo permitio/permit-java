@@ -1,9 +1,9 @@
 # Publishing the Java SDK
 
 The [release workflow](.github/workflows/publish.yaml) publishes the SDK to
-`https://maven.permit.io`, a Cloud Storage bucket behind a CDN, and copies it to GitHub
-Packages. It runs when a GitHub release is published. Pull requests and merges run checks
-without publishing.
+`https://maven.permit.io` and copies it to GitHub Packages. GitHub Pages serves that address from the
+repository [permitio/maven](https://github.com/permitio/maven). The workflow runs when a GitHub
+release is published. Pull requests and merges run checks without publishing.
 
 The artifact depends on the major version. The workflow reads it from `settings.gradle`.
 
@@ -37,43 +37,46 @@ Inspect the unsigned artifacts in `build/staging/io/permit/` and the API documen
 
 ## What the workflow does
 
-| Job               | Purpose                                                                    |
-| ----------------- | -------------------------------------------------------------------------- |
-| `validate`        | Checks the tag, version, branch, changelog, `CI` and both environments     |
-| `build`           | Builds and tests once, and records the hash of every file                  |
-| First approval    | Allows the use of the signing key and the upload account                   |
-| `stage`           | Signs the files, uploads them to `staging/<version>/` and reads them back  |
-| `test-staged`     | Uses the copy that was read back from new Gradle and Maven projects        |
-| `check-approval`  | Checks again that publishing still needs an approval                       |
-| Second approval   | Allows publishing, which cannot be undone                                  |
-| `publish`         | Attests the files, copies them to the public path, then updates the list   |
-| `verify`          | Downloads from `https://maven.permit.io` and repeats the consumer projects |
-| `github-packages` | Copies the files to GitHub Packages                                        |
-| `notify`          | Posts the outcome to Slack                                                 |
+| Job               | Purpose                                                                     |
+| ----------------- | --------------------------------------------------------------------------- |
+| `validate`        | Checks the tag, version, branch, changelog, `CI` and both environments      |
+| `build`           | Builds and tests once, and records the hash of every file                   |
+| First approval    | Allows the use of the signing key                                           |
+| `sign`            | Signs the files and records the hash of every signed file                   |
+| `test-signed`     | Uses the signed files from new Gradle and Maven projects                    |
+| `check-approval`  | Checks again that publishing still needs an approval                        |
+| Second approval   | Allows publishing, which cannot be undone                                   |
+| `publish`         | Attests the files and merges them into `permitio/maven` with a pull request |
+| `verify`          | Downloads from `https://maven.permit.io` and repeats the consumer projects  |
+| `github-packages` | Copies the files to GitHub Packages                                         |
+| `notify`          | Posts the outcome to Slack                                                  |
 
-The staged files are not public. `test-staged` has no credentials, so the code that Gradle and
-Maven download never runs next to the signing key or the cloud token. `publish` compares each
-staged file with the bytes that were tested and copies that exact object generation.
+`test-signed` has no credentials, so the code that Gradle and Maven download never runs next to the
+signing key or the token for `permitio/maven`. `publish` uses only files with the recorded hashes.
 
-`maven-metadata.xml` lists the published versions and is written last. The new version is
-merged into the existing list. A release candidate can be `latest` but never `release`. Gradle's
+One commit adds all files of a version and lists it in `maven-metadata.xml`, so a version is
+published completely or not at all. The [check][maven-check] of `permitio/maven` verifies the
+attestations, and refuses a change to a published file. It then approves the pull request, and
+`publish` merges it. A release candidate can be `latest` in the list but never `release`. Gradle's
 `latest.release` and `2.+` and Maven's version ranges ignore that and can select a release
 candidate, so tell users to pin an exact version.
+
+The deployment to GitHub Pages takes a few minutes, and caches can keep the old list for 10 more.
+`verify` waits up to 25 minutes.
 
 `github-packages` starts after the second approval, even if `publish` then fails. Its own
 failure appears in the Slack message but does not stop the release.
 
 ### The two approvals
 
-`stage` uses the `release` environment and `publish` uses `release-publish`. GitHub creates a
+`sign` uses the `release` environment and `publish` uses `release-publish`. GitHub creates a
 missing environment without protection when a job names it. The workflow therefore reads both
-environments through the GitHub API first, in jobs that have no credentials. `stage` and
+environments through the GitHub API first, in jobs that have no credentials. `sign` and
 `publish` check again before they do anything else, since a rerun of one job skips the jobs
 before it. The workflow stops if an environment is missing, has no required reviewers, allows
 self-review or administrator bypass, or accepts every branch and tag.
 
-Both environments use the same upload account. The second approval is a stop for people to
-check the staged release. It does not limit what the account could do in the first job.
+Only the second environment has the key of the app that can write to `permitio/maven`.
 
 ## Rehearse a release
 
@@ -85,12 +88,12 @@ gh workflow run publish.yaml --ref master
 
 A manual run is always a rehearsal. It uses a version of its own, such as
 `2.3.0-rehearsal.<run ID>`, so its files never conflict with the real release. It needs the
-first approval, then signs, stages and tests that version and stops. The second approval,
-attestations, public files, GitHub Packages and Slack are not part of it. The `publish` script
-also refuses a rehearsal version. A rehearsal does not wait for a release or hold one up.
+first approval, then signs and tests that version and stops. The second approval, attestations,
+`permitio/maven`, GitHub Packages and Slack are not part of it. The script that publishes also
+refuses a rehearsal version. A rehearsal does not wait for a release or hold one up.
 
-Rehearse after every change of the signing key. Do not change the key between two attempts of
-one release: the new key cannot verify the signatures that the first attempt staged.
+Rehearse after every change of the signing key. To try the second half too, publish a release
+candidate.
 
 ## Rerun a failed release
 
@@ -101,22 +104,21 @@ both approvals and any rerun within that time. After it, release a new version.
 Releases run one at a time. A release that waits for an approval holds up the next one, so
 reject the approval of a release you will not finish.
 
-- A file that already exists with the same bytes is skipped. The workflow compares first,
-  because Cloud Storage answers 403 to any upload over an existing file.
-- A published file with different bytes fails the run. Release a new version.
-- Staged files are in a folder named after the hash of the build. Another build of the same
-  version gets another folder, since staged files cannot be replaced.
-- Signatures from an earlier attempt are reused, since signing again changes their bytes.
-- Every write names the object generation it expects. If two runs overlap, one of them
-  retries or fails, and neither overwrites a published file.
+- A version that `permitio/maven` already has with the same bytes is skipped. With different bytes,
+  the run fails. Release a new version.
+- A rerun of `publish` replaces the commit in the open pull request of the first attempt.
+- If another version was published in the meantime, `publish` fails. A rerun starts from the new list.
+- If `verify` finds nothing, look at the [deployments][maven-runs] of `permitio/maven` first. Rerun a
+  failed one there, then `verify` here.
 
 Prefer rerunning the failed jobs to rerunning all jobs, which builds again. The build is
 reproducible, so it produces the same bytes when the commit and the build tools are the same.
 GitHub Packages accepts each version once. If it holds only part of a version, an administrator
 must delete that version there before the job can pass.
 
-Published files cannot be replaced, and caches keep them for a day. To withdraw a bad version,
-publish a fixed one and mark the bad one in its release notes and in the changelog.
+Never replace or delete a published file, since build tools and proxies keep their copies. To
+withdraw a bad version, publish a fixed one and mark the bad one in its release notes and in the
+changelog.
 
 ## Maintainer setup
 
@@ -129,31 +131,28 @@ An administrator does these steps by hand, in this order.
 3. Create the `release-publish` environment. Add required reviewers, turn off self-review and
    administrator bypass, and allow deployments from version tags only (`[0-9]*`).
 4. Give `release` the same protection. Also allow `master` and `release/*`, for rehearsals.
-5. Add the variables and secrets below.
-6. Add `release-publish` to the environments that the Terraform of the Maven repository
-   accepts. Do this last, so that an unprotected environment never has cloud access.
+5. Create a private GitHub App for the organization with write access to contents and pull requests
+   and read access to checks and commit statuses. Install it on `permitio/maven` only. It gets no
+   access to workflows, so it cannot change the check there.
+6. Add the variable and the secrets below. Do this last, so that an unprotected environment never
+   has them.
 
-| Name                                   | Type     | Environments                 |
-| -------------------------------------- | -------- | ---------------------------- |
-| `MAVEN_REPO_BUCKET`                    | Variable | `release`, `release-publish` |
-| `GCP_MAVEN_WORKLOAD_IDENTITY_PROVIDER` | Variable | `release`, `release-publish` |
-| `GCP_MAVEN_UPLOAD_SA`                  | Variable | `release`, `release-publish` |
-| `GPG_SIGNING_KEY`                      | Secret   | `release`                    |
-| `GPG_SIGNING_PASSPHRASE`               | Secret   | `release`                    |
+| Name                     | Type     | Environment       | Value                             |
+| ------------------------ | -------- | ----------------- | --------------------------------- |
+| `GPG_SIGNING_KEY`        | Secret   | `release`         | The private signing key, armored  |
+| `GPG_SIGNING_PASSPHRASE` | Secret   | `release`         | The passphrase of the signing key |
+| `MAVEN_APP_CLIENT_ID`    | Variable | `release-publish` | The client ID of the app          |
+| `MAVEN_APP_PRIVATE_KEY`  | Secret   | `release-publish` | A private key of the app          |
 
-Keep the signing secrets in the environment only, not in the repository, so that a job cannot
-read them without approval. Confirm that consumers can retrieve the public signing key.
-The repository must allow the `google-github-actions/auth` action.
+Keep the secrets in the environments only, not in the repository, so that a job cannot read them
+without approval. Confirm that consumers can retrieve the public signing key.
 
-GitHub exchanges its identity token for a Google Cloud token that expires after 30 minutes, so
-no cloud key is stored. The upload account needs to
-
-- read and list objects in the bucket, to compare files and to copy them from staging
-- create objects under `io/permit/` and `staging/`
-- replace only `maven-metadata.xml` and its checksum and signature files
-
-The load balancer serves `io/permit/` only. It caches the files of a version for a day and
-never caches `maven-metadata.xml` or its checksum and signature files. Any other path is a 404.
-The workflow stores matching `Cache-Control` headers, but the load balancer decides.
+The token of the app is valid for an hour at most, and only for `permitio/maven`. The
+[README][maven] there describes its settings and the limits of GitHub Pages. The address
+`maven.permit.io` belongs to Permit, so the files can move to another host without a change for users.
 
 GitHub Packages uses the short-lived `GITHUB_TOKEN` of its job.
+
+[maven]: https://github.com/permitio/maven#readme
+[maven-check]: https://github.com/permitio/maven/blob/main/.github/scripts/check.ts
+[maven-runs]: https://github.com/permitio/maven/actions/workflows/publish.yml

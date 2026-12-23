@@ -1,11 +1,10 @@
-// Stage a signed release in our Maven repository, publish it and check what is served.
+// Prepare a signed release, add it to a checkout of permitio/maven and check what is served.
 // Published files never change. Only maven-metadata.xml and its checksums are replaced.
 import { createHash } from 'node:crypto';
-import { appendFile, mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
+import { appendFile, copyFile, mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 import { basename, dirname, join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 
-import { Bucket, type Headers, type StoredObject } from '#ci/gcs.ts';
 import {
   mergeMetadata,
   parseMetadata,
@@ -14,11 +13,6 @@ import {
 } from '#ci/maven-metadata.ts';
 
 export const PUBLIC_URL = 'https://maven.permit.io';
-// Files of a version never change. The version list must always be current.
-// The load balancer has the same rules and ignores the header of cached files.
-export const CACHED = 'public, max-age=86400';
-export const UNCACHED = 'no-cache';
-const STAGING = 'private, no-store';
 const BUILT = ['.jar', '-sources.jar', '-javadoc.jar', '.module', '.pom'] as const;
 const CHECKSUMS = ['md5', 'sha1', 'sha256', 'sha512'] as const;
 const MANIFEST = 'SHA256SUMS';
@@ -43,7 +37,7 @@ function artifactPath({ artifact }: Release): string {
   return `io/permit/${artifact}`;
 }
 
-/** Every file of a version. The POM is last because build tools ask for it first. */
+/** Every file of a version. */
 export function releasePaths(release: Release): string[] {
   const { artifact, version } = release;
   const stem = `${artifactPath(release)}/${version}/${artifact}-${version}`;
@@ -52,42 +46,24 @@ export function releasePaths(release: Release): string[] {
   );
 }
 
-/**
- * Name the staging folder of one build. Staged files cannot be replaced, so another build of
- * the same version needs another folder.
- */
-function stagingFolder(release: Release, files: readonly File[]): string {
-  const { artifact, version } = release;
-  const hashes = BUILT.map((suffix) => {
-    const file = files.find(({ path }) => path.endsWith(`/${artifact}-${version}${suffix}`));
-    if (!file) throw new Error(`The release has no ${suffix} file.`);
-    return hash('sha256', file.body);
-  });
-  return `staging/${version}/${hash('sha256', hashes.join('\n')).slice(0, 16)}`;
-}
-
-function headers(path: string, cacheControl: string): Headers {
-  const types: Record<string, string> = {
-    jar: 'application/java-archive',
-    module: 'application/json',
-    pom: 'application/xml',
-    xml: 'application/xml',
-  };
-  const extension = path.slice(path.lastIndexOf('.') + 1);
-  return { cacheControl, contentType: types[extension] ?? 'text/plain; charset=utf-8' };
-}
-
 function requireSame(name: string, existing: Buffer, expected: Buffer): void {
   if (!existing.equals(expected)) {
     throw new Error(`${name} already exists with different bytes. Use a new version.`);
   }
 }
 
-async function requireUnpublishedOrSame(bucket: Bucket, files: readonly File[]): Promise<void> {
-  for (const { path, body } of files) {
-    const published = await bucket.read(path);
-    if (published) requireSame(path, published.body, body);
+/** Read a file, or return undefined if it does not exist. */
+async function readExisting(path: string): Promise<Buffer | undefined> {
+  try {
+    return await readFile(path);
+  } catch (error) {
+    if (error instanceof Error && 'code' in error && error.code === 'ENOENT') return undefined;
+    throw error;
   }
+}
+
+function manifestOf(files: readonly File[]): string {
+  return files.map(({ path, body }) => `${hash('sha256', body)}  ${path}\n`).join('');
 }
 
 /** Read exactly the files of the release from a directory. */
@@ -112,59 +88,33 @@ async function builtFiles(directory: string, release: Release): Promise<File[]> 
   );
 }
 
-/** Reuse signatures of an earlier attempt, since signing again gives different bytes. */
-export async function fetchSignatures(
-  bucket: Bucket,
+/** Reuse the signatures of a published version, since signing again gives different bytes. */
+export async function reuseSignatures(
   release: Release,
-  directories: { candidate: string; signed: string },
+  directories: { candidate: string; repository: string; signed: string },
 ): Promise<void> {
-  const files = await builtFiles(directories.candidate, release);
-  await requireUnpublishedOrSame(bucket, files);
-  const folder = stagingFolder(release, files);
-  for (const { path } of files) {
-    const name = `${path}.asc`;
-    const signature = (await bucket.read(name)) ?? (await bucket.read(`${folder}/${name}`));
-    if (signature) {
-      await mkdir(dirname(join(directories.signed, name)), { recursive: true });
-      await writeFile(join(directories.signed, name), signature.body);
+  for (const { path, body } of await builtFiles(directories.candidate, release)) {
+    const published = await readExisting(join(directories.repository, path));
+    if (published) {
+      requireSame(path, published, body);
+      const signature = join(directories.signed, `${path}.asc`);
+      await mkdir(dirname(signature), { recursive: true });
+      await copyFile(join(directories.repository, `${path}.asc`), signature);
     }
   }
 }
 
 /**
- * Upload the signed files to staging, then save the bytes that Cloud Storage returns.
- * @returns the SHA-256 of the manifest that lists those bytes.
+ * List the signed files in a manifest.
+ * @returns the SHA-256 of the manifest.
  */
-export async function stage(
-  bucket: Bucket,
-  release: Release,
-  directories: { signed: string; staged: string },
-  log: Log,
-): Promise<string> {
-  const files = await localFiles(directories.signed, release);
-  await requireUnpublishedOrSame(bucket, files);
-  const folder = stagingFolder(release, files);
-  const lines: string[] = [];
-  for (const { path, body } of files) {
-    const name = `${folder}/${path}`;
-    let result = 'unchanged';
-    if (!(await bucket.read(name))) {
-      result = await bucket.write(name, body, headers(path, STAGING), '0');
-    }
-    const stored = await bucket.read(name);
-    if (!stored) throw new Error(`Cloud Storage refused to create ${name} (${result}).`);
-    requireSame(name, stored.body, body);
-    log(`${name}: ${result}`);
-    await mkdir(dirname(join(directories.staged, path)), { recursive: true });
-    await writeFile(join(directories.staged, path), stored.body);
-    lines.push(`${hash('sha256', stored.body)}  ${path}\n`);
-  }
-  const manifest = lines.join('');
-  await writeFile(join(directories.staged, MANIFEST), manifest);
+export async function writeManifest(directory: string, release: Release): Promise<string> {
+  const manifest = manifestOf(await localFiles(directory, release));
+  await writeFile(join(directory, MANIFEST), manifest);
   return hash('sha256', manifest);
 }
 
-/** Check the files that were tested against the digest that the stage job reported. */
+/** Check the files that were tested against the digest that the sign job reported. */
 export async function testedFiles(
   directory: string,
   release: Release,
@@ -172,78 +122,33 @@ export async function testedFiles(
 ): Promise<File[]> {
   const manifest = await readFile(join(directory, MANIFEST), 'utf8');
   const files = await localFiles(directory, release);
-  const expected = files.map(({ path, body }) => `${hash('sha256', body)}  ${path}\n`).join('');
-  if (hash('sha256', manifest) !== digest || manifest !== expected) {
-    throw new Error('The files do not match the staged release that was tested.');
+  if (hash('sha256', manifest) !== digest || manifest !== manifestOf(files)) {
+    throw new Error('The files do not match the signed release that was tested.');
   }
   return files;
 }
 
-async function publishMetadata(
-  bucket: Bucket,
-  release: Release,
-  now: () => Date,
-  log: Log,
-): Promise<void> {
-  const path = `${artifactPath(release)}/maven-metadata.xml`;
-  const { artifact, version } = release;
-  /** @returns false when another release changed the object first. */
-  async function replace(name: string, body: string, current?: StoredObject): Promise<boolean> {
-    if (current?.body.toString() === body) return true;
-    const generation = current?.generation ?? '0';
-    const result = await bucket.write(name, Buffer.from(body), headers(name, UNCACHED), generation);
-    if (result === 'denied') throw new Error(`Cloud Storage denied the update of ${name}.`);
-    log(`${name}: ${result}`);
-    return result === 'written';
-  }
-  for (let attempt = 0; attempt < 10; attempt += 1) {
-    const current = await bucket.read(path);
-    const merged = mergeMetadata(current?.body.toString(), artifact, version, now());
-    let complete = await replace(path, merged, current);
-    for (const name of complete ? CHECKSUMS : []) {
-      const checksum = `${path}.${name}`;
-      const written = await replace(checksum, hash(name, merged), await bucket.read(checksum));
-      complete &&= written;
-    }
-    // Another release may have changed the metadata while its checksums were written.
-    if (complete && (await bucket.read(path))?.body.toString() === merged) return;
-  }
-  throw new Error('The metadata kept changing. Rerun this job when no other release is running.');
-}
-
-/** Copy the tested files to the public path, then list the version in the metadata. */
-export async function publish(
-  bucket: Bucket,
+/** Add the tested files to a checkout and list the version in the metadata. */
+export async function addRelease(
+  repository: string,
   release: Release,
   files: readonly File[],
-  { log, now = () => new Date() }: { log: Log; now?: () => Date },
+  now = new Date(),
 ): Promise<void> {
   requirePublishable(release.version);
-  const folder = stagingFolder(release, files);
-  const missing: { path: string; body: Buffer; generation: string }[] = [];
   for (const { path, body } of files) {
-    const published = await bucket.read(path);
-    if (published) {
-      requireSame(path, published.body, body);
-      log(`${path}: unchanged`);
-      continue;
-    }
-    const staged = await bucket.read(`${folder}/${path}`);
-    if (!staged) throw new Error(`${folder}/${path} is missing. Rerun the stage job.`);
-    requireSame(`${folder}/${path}`, staged.body, body);
-    missing.push({ path, body, generation: staged.generation });
+    const published = await readExisting(join(repository, path));
+    if (published) requireSame(path, published, body);
   }
-  for (const { path, body, generation } of missing) {
-    const source = `${folder}/${path}`;
-    const result = await bucket.copy(source, generation, path, headers(path, CACHED));
-    log(`${path}: ${result}`);
-    if (result !== 'written') {
-      const published = await bucket.read(path);
-      if (!published) throw new Error(`Cloud Storage refused to create ${path} (${result}).`);
-      requireSame(path, published.body, body);
-    }
+  for (const { path, body } of files) {
+    await mkdir(dirname(join(repository, path)), { recursive: true });
+    await writeFile(join(repository, path), body);
   }
-  await publishMetadata(bucket, release, now, log);
+  const metadata = join(repository, artifactPath(release), 'maven-metadata.xml');
+  const current = (await readExisting(metadata))?.toString();
+  const merged = mergeMetadata(current, release.artifact, release.version, now);
+  await writeFile(metadata, merged);
+  for (const name of CHECKSUMS) await writeFile(`${metadata}.${name}`, hash(name, merged));
 }
 
 async function download(url: string): Promise<Response> {
@@ -251,14 +156,10 @@ async function download(url: string): Promise<Response> {
 }
 
 async function checkPublic(baseUrl: string, release: Release, files: readonly File[]) {
-  const folder = stagingFolder(release, files);
   for (const { path, body } of files) {
     const response = await download(`${baseUrl}/${path}`);
     if (!response.ok) throw new Error(`${path} answered ${response.status}.`);
     requireSame(path, Buffer.from(await response.arrayBuffer()), body);
-    const staged = await download(`${baseUrl}/${folder}/${path}`);
-    await staged.body?.cancel();
-    if (staged.ok) throw new Error(`${folder}/${path} is public.`);
   }
   const path = `${artifactPath(release)}/maven-metadata.xml`;
   const response = await download(`${baseUrl}/${path}`);
@@ -279,14 +180,17 @@ async function checkPublic(baseUrl: string, release: Release, files: readonly Fi
   }
 }
 
-/** Compare the public repository with the tested files. Caches may need a few minutes. */
+/**
+ * Compare the public repository with the tested files. The deployment takes a few minutes, and
+ * GitHub Pages lets caches keep the old version list for 10 more.
+ */
 export async function verify(
   release: Release,
   files: readonly File[],
   {
     baseUrl = PUBLIC_URL,
-    attempts = 20,
-    delayMs = 15_000,
+    attempts = 50,
+    delayMs = 30_000,
     log,
   }: { baseUrl?: string; attempts?: number; delayMs?: number; log: Log },
 ): Promise<void> {
@@ -317,26 +221,21 @@ async function main(command: string | undefined): Promise<void> {
   const release = { artifact: setting('ARTIFACT_ID'), version: setting('RELEASE_VERSION') };
   const temp = setting('RUNNER_TEMP');
   const signed = join(temp, 'signed');
-  const staged = join(temp, 'staged');
-  const bucket = () =>
-    new Bucket({
-      name: setting('MAVEN_REPO_BUCKET'),
-      token: setting('GCS_TOKEN'),
-      ...(process.env['GCS_ENDPOINT'] && { endpoint: process.env['GCS_ENDPOINT'] }),
-    });
-  const tested = () => testedFiles(staged, release, setting('STAGED_DIGEST'));
+  // clone-maven.sh puts the checkout here. GitHub Pages serves its public folder.
+  const repository = join(temp, 'maven/public');
+  const tested = () => testedFiles(signed, release, setting('SIGNED_DIGEST'));
   switch (command) {
     case 'signatures': {
-      await fetchSignatures(bucket(), release, { candidate: join(temp, 'candidate'), signed });
+      await reuseSignatures(release, { candidate: join(temp, 'candidate'), repository, signed });
       break;
     }
-    case 'stage': {
-      const digest = await stage(bucket(), release, { signed, staged }, print);
+    case 'manifest': {
+      const digest = await writeManifest(signed, release);
       await appendFile(setting('GITHUB_OUTPUT'), `digest=${digest}\n`);
       break;
     }
-    case 'publish': {
-      await publish(bucket(), release, await tested(), { log: print });
+    case 'add': {
+      await addRelease(repository, release, await tested());
       break;
     }
     case 'verify': {
@@ -344,7 +243,7 @@ async function main(command: string | undefined): Promise<void> {
       break;
     }
     default: {
-      throw new Error('Usage: maven-repository.ts signatures|stage|publish|verify');
+      throw new Error('Usage: maven-repository.ts signatures|manifest|add|verify');
     }
   }
 }

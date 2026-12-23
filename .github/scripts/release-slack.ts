@@ -24,8 +24,8 @@ const REPOSITORY_URL = 'https://maven.permit.io';
 export const RELEASE_JOBS = [
   { name: 'Check the release', variable: 'VALIDATE_RESULT' },
   { name: 'Build and test', variable: 'BUILD_RESULT' },
-  { name: 'Sign and stage', variable: 'STAGE_RESULT' },
-  { name: 'Test the staged copy', variable: 'TEST_STAGED_RESULT' },
+  { name: 'Sign the files', variable: 'SIGN_RESULT' },
+  { name: 'Test the signed files', variable: 'TEST_SIGNED_RESULT' },
   { name: 'Check the second approval', variable: 'CHECK_APPROVAL_RESULT' },
   { name: 'Publish to maven.permit.io', variable: 'PUBLISH_RESULT' },
   { name: 'Verify the published release', variable: 'VERIFY_RESULT' },

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-cd "$RUNNER_TEMP/staged/io/permit/$ARTIFACT_ID/$RELEASE_VERSION"
+cd "$RUNNER_TEMP/signed/io/permit/$ARTIFACT_ID/$RELEASE_VERSION"
 verify() {
   gh attestation verify "$@" --repo "$GITHUB_REPOSITORY" --source-digest "$GITHUB_SHA" \
     --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/publish.yaml"
