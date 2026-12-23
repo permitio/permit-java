@@ -21,7 +21,9 @@ commit=$(git rev-parse HEAD)
 git -c credential.helper= -c credential.helper='!gh auth git-credential' \
   push --quiet --force origin "HEAD:refs/heads/$branch"
 
-number=$(gh pr list --repo "$repository" --head "$branch" --json number --jq '.[0].number // ""')
+# Anyone can open a pull request from a fork whose branch has the same name.
+number=$(gh pr list --repo "$repository" --base main --head "$branch" \
+  --json number,isCrossRepository --jq 'map(select(.isCrossRepository | not))[0].number // ""')
 if [[ -z $number ]]; then
   run=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID
   url=$(gh pr create --repo "$repository" --base main --head "$branch" --title "$title" \
@@ -47,7 +49,7 @@ for ((attempt = 1; attempt <= ${ATTEMPTS:-90}; attempt++)); do
     echo "::error::A check of https://github.com/$repository/pull/$number failed."
     exit 1
     ;;
-  DIRTY)
+  BEHIND | DIRTY)
     echo "::error::Another version was published in the meantime. Rerun this job."
     exit 1
     ;;

@@ -56,8 +56,8 @@ signing key or the token for `permitio/maven`. `publish` uses only files with th
 
 One commit adds all files of a version and lists it in `maven-metadata.xml`, so a version is
 published completely or not at all. The [check][maven-check] of `permitio/maven` verifies the
-attestations, and refuses a change to a published file. It then approves the pull request, and
-`publish` merges it. A release candidate can be `latest` in the list but never `release`. Gradle's
+attestation of each file and signature, and refuses a change to a published file. Its workflow then
+approves the pull request, and `publish` merges it. A release candidate can be `latest` in the list but never `release`. Gradle's
 `latest.release` and `2.+` and Maven's version ranges ignore that and can select a release
 candidate, so tell users to pin an exact version.
 
@@ -108,8 +108,9 @@ reject the approval of a release you will not finish.
   the run fails. Release a new version.
 - A rerun of `publish` replaces the commit in the open pull request of the first attempt.
 - If another version was published in the meantime, `publish` fails. A rerun starts from the new list.
-- If `verify` finds nothing, look at the [deployments][maven-runs] of `permitio/maven` first. Rerun a
-  failed one there, then `verify` here.
+- If `verify` finds nothing, look at the [deployments][maven-runs] of `permitio/maven` first. If the
+  last one failed, start a new one with `gh workflow run publish.yml --repo permitio/maven --ref main`.
+  Then rerun `verify` here.
 
 Prefer rerunning the failed jobs to rerunning all jobs, which builds again. The build is
 reproducible, so it produces the same bytes when the commit and the build tools are the same.
@@ -132,9 +133,11 @@ An administrator does these steps by hand, in this order.
    administrator bypass, and allow deployments from version tags only (`[0-9]*`).
 4. Give `release` the same protection. Also allow `master` and `release/*`, for rehearsals.
 5. Create a private GitHub App for the organization with write access to contents and pull requests
-   and read access to checks and commit statuses. Install it on `permitio/maven` only. It gets no
-   access to workflows, so it cannot change the check there.
-6. Add the variable and the secrets below. Do this last, so that an unprotected environment never
+   and read access to checks and commit statuses. Install it on `permitio/maven` only. Do not give it
+   access to workflows, since a workflow there could approve anything.
+6. Check that `permitio/maven` has the settings in its [README][maven], and that only administrators
+   can create version tags here. The attestations are only as good as these tags.
+7. Add the variable and the secrets below. Do this last, so that an unprotected environment never
    has them.
 
 | Name                     | Type     | Environment       | Value                             |

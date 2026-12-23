@@ -411,8 +411,10 @@ test('the workflow asks for two approvals and publishes only tested files', () =
     // Nothing that resolves or builds a project may run beside the credentials.
     if (approved.includes(name)) assert.doesNotMatch(text, /gradlew|mvn|consumer\.sh/u);
   }
-  // The app gets a token for one repository, after the attestation that its check needs.
+  // The app gets a token for one repository, after the attestations that its check needs.
   const publishing = jobs['publish'].steps ?? [];
+  const attested = publishing.flatMap((step) => step.with?.['subject-path'] ?? []).join('\n');
+  for (const name of ['jar', 'module', 'pom', 'asc']) assert.ok(attested.includes(`*.${name}\n`));
   const position = (pattern: RegExp) =>
     publishing.findIndex(({ uses, run }) => pattern.test(uses ?? run ?? ''));
   const app = publishing[position(/create-github-app-token@/u)]?.with;

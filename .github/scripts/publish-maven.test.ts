@@ -44,7 +44,12 @@ set -euo pipefail
 echo "$*" >>"${calls}"
 head=$(git -C "${remote}" rev-parse refs/heads/release/permit-sdk-java-2.3.0)
 case "$1 $2" in
-"pr list") if [[ -e "${temp}/pull" ]]; then echo 7; fi ;;
+"pr list")
+  [[ $* == *"--base main "* ]]
+  own=
+  if [[ -e "${temp}/pull" ]]; then own=',{"number":7,"isCrossRepository":false}'; fi
+  jq -r "\${@: -1}" <<<'[{"number":6,"isCrossRepository":true}'"$own]"
+  ;;
 "pr create")
   touch "${temp}/pull"
   echo "${PULL}"
@@ -173,6 +178,7 @@ test('a rerun uses the pull request of the first attempt', async (context) => {
   for (const [state, message] of [
     ['FAILURE', /::error::A check of .*pull\/7 failed/u],
     ['DIRTY', /::error::Another version was published in the meantime/u],
+    ['BEHIND', /::error::Another version was published in the meantime/u],
     ['BLOCKED', /::error::.*pull\/7 cannot be merged yet/u],
   ] as const) {
     await answer(state);

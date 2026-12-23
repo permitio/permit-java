@@ -6,7 +6,7 @@ verify() {
   gh attestation verify "$@" --repo "$GITHUB_REPOSITORY" --source-digest "$GITHUB_SHA" \
     --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/publish.yaml"
 }
-for file in *.jar *.pom *.module; do
+for file in *.jar *.pom *.module *.asc; do
   verify "$file"
 done
 for file in *.jar; do
