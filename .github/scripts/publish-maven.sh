@@ -35,10 +35,14 @@ echo "Waiting for the check of https://github.com/$repository/pull/$number"
 for ((attempt = 1; attempt <= ${ATTEMPTS:-90}; attempt++)); do
   state=$(gh pr view "$number" --repo "$repository" \
     --json headRefOid,mergeStateStatus,statusCheckRollup | jq -r --arg commit "$commit" '
-      if .headRefOid != $commit then "OUTDATED"
-      elif any(.statusCheckRollup[]?; .conclusion | IN("FAILURE", "CANCELLED", "TIMED_OUT"))
-      then "FAILED"
-      else .mergeStateStatus end')
+      # A cancelled run leaves its results behind, so only the newest of each check counts.
+      (.statusCheckRollup // []) as $checks
+      | if .headRefOid != $commit then "OUTDATED"
+        elif any($checks[]; (.status // "COMPLETED") != "COMPLETED") then "RUNNING"
+        elif any($checks | group_by(.name)[] | max_by(.startedAt);
+          .conclusion | IN("FAILURE", "CANCELLED", "TIMED_OUT"))
+        then "FAILED"
+        else .mergeStateStatus end')
   case $state in
   CLEAN)
     gh pr merge "$number" --repo "$repository" --squash --match-head-commit "$commit"

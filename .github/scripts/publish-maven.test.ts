@@ -35,7 +35,7 @@ async function setUpGitHub(context: TestContext) {
   await writeFile(calls, '');
   // Each line is the answer to one look at the pull request. The last one repeats.
   const answer = (...lines: string[]) => writeFile(states, `${lines.join('\n')}\n`);
-  await answer('OUTDATED', 'BLOCKED', 'CLEAN');
+  await answer('OUTDATED', 'RUNNING', 'BLOCKED', 'SUPERSEDED');
   await writeFile(
     join(tools, 'gh'),
     `#!/usr/bin/env bash
@@ -57,13 +57,18 @@ case "$1 $2" in
 "pr view")
   state=$(head -n 1 "${states}")
   if (($(wc -l <"${states}") > 1)); then sed -i.bak 1d "${states}"; fi
-  conclusion=SUCCESS
+  failed='{"name":"CI","status":"COMPLETED","conclusion":"FAILURE","startedAt":"2026-01-01T00:00:00Z"}'
+  passed='{"name":"CI","status":"COMPLETED","conclusion":"SUCCESS","startedAt":"2026-01-01T00:01:00Z"}'
+  queued='{"name":"CI","status":"QUEUED","conclusion":"","startedAt":"0001-01-01T00:00:00Z"}'
+  checks=$passed
   case $state in
-  OUTDATED) head=older conclusion=FAILURE ;;
-  FAILURE) conclusion=FAILURE state=BLOCKED ;;
+  OUTDATED) head=older checks=$failed ;;
+  FAILURE) checks=$failed state=BLOCKED ;;
+  RUNNING) checks="$failed,$queued" state=BLOCKED ;;
+  SUPERSEDED) checks="$passed,$failed" state=CLEAN ;;
   esac
-  printf '{"headRefOid":"%s","mergeStateStatus":"%s","statusCheckRollup":[{"conclusion":"%s"}]}' \\
-    "$head" "$state" "$conclusion"
+  printf '{"headRefOid":"%s","mergeStateStatus":"%s","statusCheckRollup":[%s]}' \\
+    "$head" "$state" "$checks"
   ;;
 "pr merge")
   [[ $* == *"--squash --match-head-commit $head" ]]
