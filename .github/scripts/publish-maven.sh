@@ -56,5 +56,6 @@ for ((attempt = 1; attempt <= ${ATTEMPTS:-90}; attempt++)); do
   esac
   sleep "${DELAY:-10}"
 done
-echo "::error::https://github.com/$repository/pull/$number cannot be merged yet. Rerun this job."
+echo "::error::https://github.com/$repository/pull/$number cannot be merged yet." \
+  "Resolve its open conversations, then rerun this job."
 exit 1

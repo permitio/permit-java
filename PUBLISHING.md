@@ -134,7 +134,8 @@ An administrator does these steps by hand, in this order.
 4. Give `release` the same protection. Also allow `master` and `release/*`, for rehearsals.
 5. Create a private GitHub App for the organization with write access to contents and pull requests
    and read access to checks and commit statuses. Install it on `permitio/maven` only. Do not give it
-   access to workflows, since a workflow there could approve anything.
+   access to workflows, since a workflow there could approve anything. Add it to the bypass list of
+   the rule there that restricts who creates branches, and of no other rule.
 6. Check that `permitio/maven` has the settings in its [README][maven], and that only administrators
    can create version tags here. The attestations are only as good as these tags.
 7. Add the variable and the secrets below. Do this last, so that an unprotected environment never

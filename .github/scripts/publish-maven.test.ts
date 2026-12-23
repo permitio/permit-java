@@ -179,7 +179,7 @@ test('a rerun uses the pull request of the first attempt', async (context) => {
     ['FAILURE', /::error::A check of .*pull\/7 failed/u],
     ['DIRTY', /::error::Another version was published in the meantime/u],
     ['BEHIND', /::error::Another version was published in the meantime/u],
-    ['BLOCKED', /::error::.*pull\/7 cannot be merged yet/u],
+    ['BLOCKED', /::error::.*pull\/7 cannot be merged yet\. Resolve its open conversations/u],
   ] as const) {
     await answer(state);
     await add();
