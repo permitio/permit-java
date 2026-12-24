@@ -480,9 +480,11 @@ of 3.0 when the application stops, which ends its calls and closes its connectio
 | `withPdpAddress(url)` | `pdpUrl(url)` |
 | `withApiUrl(url)` | `apiUrl(url)` |
 | `withContext(context)` | `scope(project, environment)` |
+| `PermitContext.Builder` with `withEnvironment`, `withProject` or `withOrganization` | None. Give the project and the environment to `scope`. For a project alone, the environment is null. For the organization, leave `scope` out. |
 | `withProxyFactsViaPdp(true)` | `factsViaPdp(true)` |
 | `withFactsSyncTimeout(5)` | `waitForSync(Duration.ofSeconds(5))` |
 | `withFactsSyncTimeoutPolicy(policy)` | `waitForSync(wait, policy)`, with `SyncPolicy.FAIL` or `SyncPolicy.IGNORE` |
+| `FactsSyncTimeoutPolicy.fromString(text)` | `SyncPolicy.valueOf(text)`, which takes only `FAIL` and `IGNORE` in capital letters |
 | `withDefaultTenant(tenant)` | `defaultTenant(tenant)` |
 | `withUseDefaultTenantIfEmpty(false)` | `noDefaultTenant()`. A call without a tenant then throws, see [JAVA-3-22](#java-3-22--the-type-and-the-key-of-a-resource-are-separate). |
 | `withDebugMode(true)` | None. Turn on the debug level of the logger `io.permit.client`. |
@@ -505,8 +507,12 @@ methods, `withScope` returns another client on the same connections. It takes no
 the API key has only one. So the first value is the project, not the organization as in 2.x.
 
 To read the project and the environment, use `permit.getScope()` in place of `config.getContext()`. It
-looks them up if needed, so it can throw. The organization, `ApiKeyLevel`, `ApiContextLevel` and the
-getters of `PermitConfig` have no replacement.
+returns a `Scope` in place of the `PermitContext`, and looks the two up if needed, so it can throw. The
+organization, `ApiKeyLevel`, `ApiContextLevel` and the getters of `PermitConfig` have no replacement.
+
+In place of `getContextLevel()`, look at the scope. `environment()` is null for the API key of a
+project, and `project()` is null too for the API key of an organization. On a client that was built
+without `scope`, this also replaces `getPermittedAccessLevel()` and `getApiKeyLevel()`.
 
 2.x:
 
@@ -555,14 +561,17 @@ boolean allowed = permit.check(user, "read", budget);
 | `User.Builder.withRoleAssignments(roles)` | None. The PDP does not read it. To store roles, use `UserCreate`. |
 | `getKey()`, `getEmail()` and the other getters | `key()`, `email()` and so on |
 | `Resource.fromString(type)`, `new Resource.Builder(type)` | `Resource.of(type)`. See [JAVA-3-22](#java-3-22--the-type-and-the-key-of-a-resource-are-separate). |
+| `Resource.normalize(config)` | None. The client uses its default tenant for a resource without one. |
 | `Context` | Any `Map` with texts as keys |
 | `new CheckQuery(user, action, resource, context)` | `CheckRequest.of(user, action, resource).withContext(context)` |
 | `bulkCheck` returns `boolean[]` | It returns `List<Boolean>`. `filterObjects` returns the allowed objects. |
 | `GetUserPermissionsQuery` | `UserPermissionsQuery` |
 | `UserPermissions` | `Map<String, ObjectPermissions>` |
 | `getUserPermissionsFromOPA` | None. Use `getUserPermissions`, which asks the PDP. |
+| `UserPermissionsOpa` | None. Use the `Map<String, ObjectPermissions>` that `getUserPermissions` returns. |
 | `new Enforcer(config)` | `Permit`. See [JAVA-3-20](#java-3-20--the-shared-context-reaches-every-decision). |
 | `ContextStore.registerTransform`, `transform` | None. Pass the final context to the call. |
+| `ContextStore.getDerivedContext(context)` | None. Set the shared context with `Permit.builder().context(shared)`. The client merges it with the context of each call. See [JAVA-3-20](#java-3-20--the-shared-context-reaches-every-decision). |
 | `IEnforcerApi` | None. `Permit` is final, so use your own interface where tests need a fake. |
 
 Users, resources and queries cannot change. Each `with` method returns a new one, so use its result.
@@ -676,6 +685,9 @@ String id = document.id();
 | `GroupRead` | `GroupWithMembers`. The `GroupRead` of 3.0 has no users and roles. See [JAVA-3-29](#java-3-29--groups-projects-environments-instances-and-tuples). |
 | `PDPConfigRead` | `PdpConfigRead` |
 | `Statistics` | `EnvironmentStatistics` |
+| `UserInTenant.UserStatus` | `UserStatus` |
+
+- `OrganizationCreate` has no replacement. No call of 2.x takes it, so remove it.
 
 #### JAVA-3-16 · Clear a field in an update
 
@@ -700,7 +712,8 @@ accepts every text, so check `isKnown()` if the text comes from a user.
 #### JAVA-3-18 · Resources, roles and condition sets
 
 The groups of `permit.api` are methods of the client. Their types end in `Service`, so `RolesApi` is
-`RolesService`. Get them from the client, because they have no public constructor.
+`RolesService`. Get them from the client, because they have no public constructor. `ApiClient`, the type
+of `permit.api`, has no replacement. Pass the client or one of its services instead.
 
 | 2.x | 3.0 |
 | --- | --- |
@@ -734,12 +747,22 @@ List<ConditionSetRuleRead> rules =
                                 .build());
 ```
 
+The deprecated methods of `permit.api` itself are gone:
+
+| 2.x, on `permit.api` | 3.0 |
+| --- | --- |
+| `getUser`, `syncUser`, `deleteUser` | `users().get`, `users().sync`, `users().delete` |
+| `getTenant`, `createTenant`, `updateTenant`, `deleteTenant` | `tenants().get`, `tenants().create`, `tenants().update`, `tenants().delete` |
+| `getRole` | `roles().get` |
+| `assignRole`, `unassignRole`, `getAssignedRoles` | The same names on `users()`. See [JAVA-3-31](#java-3-31--users-tenants-and-role-assignments). |
+| `getAssignedRolesInAllTenants(user)` | `users().getAssignedRoles(user)` |
+
 #### JAVA-3-28 · Elements login
 
 `permit.elements.loginAs` is `permit.elements().loginAs`, with the same parameters. It returns an
 `ElementsLogin` in place of the `EmbeddedLoginRequestOutput`. The URL and the tokens are a `Secret`,
-which does not print its value. Read it with `reveal()`, and do not log it. The map `content` of 2.x
-is gone. Its only entry, `url`, is the `redirectUrl()`.
+which does not print its value. Read it with `reveal()`, and do not log it. `ElementsLoginResult` and
+its map `content` are gone. The only entry of the map, `url`, is the `redirectUrl()`.
 
 As in 2.x, a login that Permit refuses can return a result with an `error` and not throw.
 
@@ -870,7 +893,7 @@ for (RelationshipTupleRead tuple : permit.relationshipTuples().all(options)) {
 | `new RoleAssignmentRemove(role, user).withTenant(tenant)` | `RoleAssignmentRemove.builder(role, user, tenant)` |
 | `roleAssignments.bulkAssign(assignments)` | The same. A user that does not exist still makes it fail, unless you pass another `MissingUserPolicy`. The counts of the reports are `long`. |
 | `roleAssignments.list(user, tenant, role)` | `roleAssignments().list(options)` or `all(options)`, with `RoleAssignmentListOptions`. Leave a filter out where 2.x takes null. |
-| `users.list()` and `tenants.listTenantUsers(tenant)` return a `PaginatedResultUserRead` with `data` and `totalCount` | `list()` and `listTenantUsers(tenant)` return a `Page` with `items()` and `totalCount()`. To read every user, use `all()` and `allTenantUsers(tenant)`. |
+| `users.list()` and `tenants.listTenantUsers(tenant)` return a `PaginatedResultUserRead` with `data` and `totalCount` | `list()` and `listTenantUsers(tenant)` return a `Page` with `items()` and `totalCount()`. To read every user, use `all()` and `allTenantUsers(tenant)`. There is no `pageCount`. |
 
 `sync` is sent again after a lost reply. If the first request created the user, `created()` is then
 false. Do not rely on it for a step that must not be missed, such as a welcome message or a first role.
