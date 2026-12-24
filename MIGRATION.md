@@ -155,6 +155,21 @@ A decision is safe to send twice, so `check` and the other decisions are sent ag
 does not work, they take longer to throw than in 2.x. Set a short `pdpTimeout` if the application must
 know sooner.
 
+#### JAVA-3-37 · An interrupt ends a call
+
+In 2.x a call can go on waiting for its reply after an interrupt of the thread, for example a check
+with a PDP container at an `http://` address. In 3.0 every call ends at once with a
+`PermitConnectionException`, and the thread stays interrupted. The wait before another attempt ends
+in the same way. A call on a thread that is already interrupted throws before anything is sent.
+
+`Future.cancel(true)` and `shutdownNow()` of an executor interrupt a thread. If your code can do
+this during a call, check what it does with the exception:
+
+- After an interrupt, the exception does not mean that the PDP or the API cannot be reached. Look at
+  `Thread.currentThread().isInterrupted()` before you count or report a failure.
+- Do not make the call again on this thread. It throws as long as the thread is interrupted.
+- Permit may still carry out a write that is interrupted.
+
 #### JAVA-3-08 · Environment variables set what the builder does not
 
 2.x reads no environment variables. In 3.0 the builder takes the API key, the API URL and the PDP URL
@@ -915,7 +930,11 @@ can remove code that reads them in another way.
 
 | Model | Values |
 | --- | --- |
+| `ConditionSetRead` | `renderIssue()` |
+| `EnvironmentRead` | `emailConfiguration()`, `jwks()`, `jwksUnpinned()` and `settings()` |
 | `ProjectRead` | The content of `settings()` |
+| `ResourceAttributeRead` | `builtIn()` |
+| `ResourceRead` | `actionGroups()` and `typeAttributes()` |
 | `UserRead` | `createdAt()`, `updatedAt()`, and `resourceInstanceRoles()` of each of the `associatedTenants()` |
 
 `allDetailed` and `listDetailed` are new. For relationship tuples they also return the details of the

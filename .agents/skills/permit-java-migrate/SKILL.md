@@ -38,6 +38,7 @@ results with their IDs.
    | `.put`, `.add`, `.remove`, `.compute` and `.sort(` on a map or list from the SDK, also in `putIfAbsent(` and `putAll(` | JAVA-3-04 |
    | Attributes that hold null, a date, a set, an array or an object | JAVA-3-05, JAVA-3-06 |
    | `wasCreated(`, and code that handles status 404 after a delete | JAVA-3-07 |
+   | `cancel(true)`, `shutdownNow(` and `interrupt(` on threads that call the SDK | JAVA-3-37 |
    | `PERMIT_API_KEY`, `PERMIT_API_URL` and `PERMIT_PDP_URL` in the deployment | JAVA-3-08 |
    | Stored or compared IDs of action groups | JAVA-3-09 |
    | OkHttp, SLF4J or Logback classes without their own dependency | JAVA-3-10 |
@@ -78,4 +79,4 @@ results with their IDs.
   exceptions. Keep protected operations inaccessible on a denial or an error.
 - JAVA-2-02: add the repository `https://maven.permit.io` to the build.
 
-[guide]: https://github.com/permitio/permit-java/blob/3.0.0/MIGRATION.md
+[guide]: https://github.com/permitio/permit-java/blob/master/MIGRATION.md
