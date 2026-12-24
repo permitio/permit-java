@@ -65,7 +65,8 @@ jobs:
             args+=("-PreleaseVersion=$RELEASE_VERSION")
           fi
           ./gradlew --no-daemon --warning-mode fail clean check javadoc stage "${args[@]}"
-          git diff --exit-code -- gradle.lockfile gradle/verification-metadata.xml
+          git diff --exit-code -- gradle.lockfile api-specs/gradle.lockfile \
+            strict-nullness/gradle.lockfile gradle/verification-metadata.xml
       - name: Check test execution and coverage
         env:
           COVERAGE_BASE: ${{ github.event.pull_request.base.sha }}
@@ -99,3 +100,38 @@ jobs:
           if-no-files-found: error
           retention-days: 30
           overwrite: true
+
+  java:
+    # The build job tests on Java 25.
+    name: Test on Java ${{ matrix.java }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - java: '17'
+            version: '17.0.21+100000002'
+          - java: '21'
+            version: '21.0.13+100000002.0.LTS'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Validate the Gradle wrapper
+        uses: gradle/actions/wrapper-validation@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+      - name: Install the tested JDK, then the build JDK
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: |
+            ${{ matrix.version }}
+            25.0.5+100000002.0.LTS
+          verify-signature: true
+      - name: Run the offline tests against the classes and the JAR
+        env:
+          TEST_JAVA: ${{ matrix.java }}
+        run: |
+          ./gradlew --no-daemon --warning-mode fail test testJar \
+            "-PtestJava=$TEST_JAVA" \
+            "-Dorg.gradle.java.installations.fromEnv=JAVA_HOME_${TEST_JAVA}_X64"
