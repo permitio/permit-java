@@ -74,7 +74,9 @@ missing environment without protection when a job names it. The workflow therefo
 environments through the GitHub API first, in jobs that have no credentials. `sign` and
 `publish` check again before they do anything else, since a rerun of one job skips the jobs
 before it. The workflow stops if an environment is missing, has no required reviewers, allows
-self-review or administrator bypass, or accepts every branch and tag.
+administrator bypass, or accepts every branch and tag.
+
+Whoever starts a release may also approve it, since the team is small.
 
 Only the second environment has the key of the app that can write to `permitio/maven`.
 
@@ -129,8 +131,8 @@ An administrator does these steps by hand, in this order.
    longer use them.
 2. Protect `release/*` with the same rules as `master`, since releases come from both. Also
    restrict who can create such a branch, since a new branch can hold commits nobody reviewed.
-3. Create the `release-publish` environment. Add required reviewers, turn off self-review and
-   administrator bypass, and allow deployments from version tags only (`[0-9]*`).
+3. Create the `release-publish` environment. Add required reviewers, turn off administrator
+   bypass, and allow deployments from version tags only (`[0-9]*`).
 4. Give `release` the same protection. Also allow `master` and `release/*`, for rehearsals.
 5. Create a private GitHub App for the organization with write access to contents and pull requests
    and read access to checks and commit statuses. Install it on `permitio/maven` only. Do not give it

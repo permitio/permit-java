@@ -411,6 +411,9 @@ test('an environment that is missing or needs no review stops the release', (con
       },
     }).status;
   assert.equal(run(good), 0);
+  // The team is small, so whoever starts a release may also approve it.
+  const selfReview = { ...good, protection_rules: [{ ...review, prevent_self_review: false }] };
+  assert.equal(run(selfReview), 0);
   for (const answer of [
     '',
     'not JSON',
@@ -421,7 +424,6 @@ test('an environment that is missing or needs no review stops the release', (con
     { ...good, protection_rules: [] },
     { ...good, protection_rules: [{ type: 'branch_policy' }] },
     { ...good, protection_rules: [{ ...review, reviewers: [] }] },
-    { ...good, protection_rules: [{ ...review, prevent_self_review: false }] },
     { ...good, deployment_branch_policy: null },
   ]) {
     assert.equal(run(answer), 1, JSON.stringify(answer));

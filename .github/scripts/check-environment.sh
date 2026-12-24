@@ -10,11 +10,10 @@ for name in "$@"; do
   fi
   if ! jq -e --arg name "$name" '.name == $name and .can_admins_bypass == false
     and .deployment_branch_policy != null
-    and any(.protection_rules[]?; .type == "required_reviewers"
-      and .prevent_self_review and (.reviewers | length > 0))' \
+    and any(.protection_rules[]?; .type == "required_reviewers" and (.reviewers | length > 0))' \
     <<<"$environment" >/dev/null; then
-    echo "::error::The $name environment needs required reviewers, no self-review, no admin" \
-      "bypass and a list of allowed branches and tags."
+    echo "::error::The $name environment needs required reviewers, no admin bypass and a list of" \
+      "allowed branches and tags."
     exit 1
   fi
   echo "The $name environment requires a review."
