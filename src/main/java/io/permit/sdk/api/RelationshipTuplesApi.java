@@ -67,11 +67,7 @@ public class RelationshipTuplesApi extends BaseApi implements IRelationshipTuple
             return buildPdpUrl(String.format("/facts/relationship_tuples%s", url));
         } else {
             return buildUrl(
-                    String.format(
-                            "/v2/facts/%s/%s/relationship_tuples%s",
-                            config.getContext().getProject(),
-                            config.getContext().getEnvironment(),
-                            url));
+                    String.format("/v2/facts/%s/relationship_tuples%s", environmentPath(), url));
         }
     }
 

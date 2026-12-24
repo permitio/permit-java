@@ -90,12 +90,7 @@ public class UsersApi extends BaseApi implements IUsersApi {
         if (Boolean.TRUE.equals(config.isProxyFactsViaPdp())) {
             return buildPdpUrl(String.format("/facts/users%s", url));
         } else {
-            return buildUrl(
-                    String.format(
-                            "/v2/facts/%s/%s/users%s",
-                            config.getContext().getProject(),
-                            config.getContext().getEnvironment(),
-                            url));
+            return buildUrl(String.format("/v2/facts/%s/users%s", environmentPath(), url));
         }
     }
 
@@ -177,7 +172,7 @@ public class UsersApi extends BaseApi implements IUsersApi {
     public UserRead get(String userKey) throws IOException, PermitApiError, PermitContextError {
         ensureAccessLevel(ApiKeyLevel.ENVIRONMENT_LEVEL_API_KEY);
         ensureContext(ApiContextLevel.ENVIRONMENT);
-        String url = getUsersUrl(String.format("/%s", userKey));
+        String url = getUsersUrl(String.format("/%s", factsPathKey("userKey", userKey)));
         Request request = buildRequest(new Request.Builder().url(url).get());
 
         return this.<UserRead>callApiAndParseJson(request, UserRead.class);
@@ -249,7 +244,7 @@ public class UsersApi extends BaseApi implements IUsersApi {
             throws IOException, PermitApiError, PermitContextError {
         ensureAccessLevel(ApiKeyLevel.ENVIRONMENT_LEVEL_API_KEY);
         ensureContext(ApiContextLevel.ENVIRONMENT);
-        String url = getUsersUrl(String.format("/%s", userKey));
+        String url = getUsersUrl(String.format("/%s", factsPathKey("userKey", userKey)));
         RequestBody jsonBody = getJsonRequestBody(userData);
 
         Request request = buildRequest(new Request.Builder().url(url).patch(jsonBody));
@@ -278,9 +273,8 @@ public class UsersApi extends BaseApi implements IUsersApi {
 
         ensureAccessLevel(ApiKeyLevel.ENVIRONMENT_LEVEL_API_KEY);
         ensureContext(ApiContextLevel.ENVIRONMENT);
-        String url =
-                getUsersUrl(
-                        String.format("/%s", userData.key)); // TODO: fix url to PUT /v2/.../users
+        // TODO: fix url to PUT /v2/.../users
+        String url = getUsersUrl(String.format("/%s", factsPathKey("userData.key", userData.key)));
         RequestBody jsonBody = getJsonRequestBody(userData);
 
         Request request = buildRequest(new Request.Builder().url(url).put(jsonBody));
@@ -335,7 +329,7 @@ public class UsersApi extends BaseApi implements IUsersApi {
     public void delete(String userKey) throws IOException, PermitApiError, PermitContextError {
         ensureAccessLevel(ApiKeyLevel.ENVIRONMENT_LEVEL_API_KEY);
         ensureContext(ApiContextLevel.ENVIRONMENT);
-        String url = getUsersUrl(String.format("/%s", userKey));
+        String url = getUsersUrl(String.format("/%s", factsPathKey("userKey", userKey)));
         Request request = buildRequest(new Request.Builder().url(url).delete());
 
         try (Response response = client.newCall(request).execute()) {
@@ -359,7 +353,7 @@ public class UsersApi extends BaseApi implements IUsersApi {
             throws IOException, PermitApiError, PermitContextError {
         ensureAccessLevel(ApiKeyLevel.ENVIRONMENT_LEVEL_API_KEY);
         ensureContext(ApiContextLevel.ENVIRONMENT);
-        String url = getUsersUrl(String.format("/%s/roles", userKey));
+        String url = getUsersUrl(String.format("/%s/roles", factsPathKey("userKey", userKey)));
         RequestBody jsonBody = getJsonRequestBody(new UserRoleCreate(roleKey, tenantKey));
 
         Request request = buildRequest(new Request.Builder().url(url).post(jsonBody));
@@ -382,7 +376,7 @@ public class UsersApi extends BaseApi implements IUsersApi {
             throws IOException, PermitApiError, PermitContextError {
         ensureAccessLevel(ApiKeyLevel.ENVIRONMENT_LEVEL_API_KEY);
         ensureContext(ApiContextLevel.ENVIRONMENT);
-        String url = getUsersUrl(String.format("/%s/roles", userKey));
+        String url = getUsersUrl(String.format("/%s/roles", factsPathKey("userKey", userKey)));
         RequestBody jsonBody = getJsonRequestBody(new UserRoleRemove(roleKey, tenantKey));
 
         Request request = buildRequest(new Request.Builder().url(url).delete(jsonBody));
@@ -410,12 +404,7 @@ public class UsersApi extends BaseApi implements IUsersApi {
             throws IOException, PermitApiError, PermitContextError {
         ensureAccessLevel(ApiKeyLevel.ENVIRONMENT_LEVEL_API_KEY);
         ensureContext(ApiContextLevel.ENVIRONMENT);
-        String url =
-                buildUrl(
-                        String.format(
-                                "/v2/facts/%s/%s/role_assignments",
-                                config.getContext().getProject(),
-                                config.getContext().getEnvironment()));
+        String url = buildUrl(String.format("/v2/facts/%s/role_assignments", environmentPath()));
         HttpUrl.Builder urlBuilder = Objects.requireNonNull(HttpUrl.parse(url)).newBuilder();
         if (tenantKey != null) {
             urlBuilder.addQueryParameter("tenant", tenantKey);

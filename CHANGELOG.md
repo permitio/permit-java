@@ -7,7 +7,28 @@ This history covers stable numbered versions. Version 2.3.0 and later are on
 
 ## 2.3.0
 
-**Not released yet.** The current version is 2.2.5 on Maven Central.
+### Stricter checks
+
+These checks can break code that worked with 2.2.5.
+
+- API methods encode each key in the URL path as one segment. Pass keys as they are. A key that
+  your code already percent-encodes, such as `a%2Fb`, is encoded again.
+- API methods throw an `IllegalArgumentException` if such a key is empty, contains `/`, or has a
+  `.` or `..` segment. They refuse a null key too.
+- When facts are proxied through the PDP, the key of a user, tenant or resource instance also must
+  not contain a backslash, `?`, `#`, percent-encoding or a control character, or end with `;`.
+- Permission checks accept only a JSON boolean as a decision. They throw an `IOException` if a
+  successful reply has no such decision, repeats a name or is not strict JSON.
+- `checkInAllTenants` returns only the tenants that the reply allows. It throws an `IOException`
+  if an entry has no decision.
+- `getUserPermissions` and `getUserTenants` throw an `IOException` if the reply has a null entry.
+- A `Resource` with a blank type or key throws an `IllegalArgumentException`. This includes
+  `withKey("")` and `Resource.fromString("document:")`. To check the resource type, omit the key,
+  as in `document`, or pass `null`.
+- A call whose PDP, OPA or API address is unset, has a fragment, or is not an HTTP URL with a
+  host, throws an `IllegalArgumentException`.
+
+### Other changes
 
 - The SDK moved to `https://maven.permit.io` and is no longer published to Maven Central.
   Add the repository as shown in the [install instructions](README.md#install). The

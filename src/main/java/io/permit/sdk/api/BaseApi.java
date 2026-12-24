@@ -16,8 +16,12 @@ import org.slf4j.Logger;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.regex.Pattern;
 
 public abstract class BaseApi {
+    private static final Pattern PROXY_RESERVED =
+            Pattern.compile("[\\\\?#\\p{Cntrl}]|%[0-9a-fA-F]{2}|;$");
+
     protected final OkHttpClient client;
     protected final PermitConfig config;
 
@@ -99,11 +103,78 @@ public abstract class BaseApi {
     }
 
     protected String buildUrl(String relativeUrl) {
-        return String.format("%s%s", config.getApiUrl(), relativeUrl);
+        return url("API URL", config.getApiUrl(), relativeUrl);
     }
 
     protected String buildPdpUrl(String relativeUrl) {
-        return String.format("%s%s", config.getPdpAddress(), relativeUrl);
+        return url("PDP address", config.getPdpAddress(), relativeUrl);
+    }
+
+    private static String url(String name, String address, String path) {
+        // Without a host, OkHttp takes the start of the path as the host.
+        HttpUrl base = address == null ? null : HttpUrl.parse(address);
+        if (base == null
+                || base.encodedFragment() != null
+                || HttpUrl.parse(address + path) == null) {
+            throw new IllegalArgumentException(
+                    "The " + name + " must be an http or https URL with a host and no fragment");
+        }
+        return address + path;
+    }
+
+    /** Returns the project and environment of the context as two path segments. */
+    String environmentPath() {
+        PermitContext context = config.getContext();
+        return pathKey("project", context.getProject())
+                + "/"
+                + pathKey("environment", context.getEnvironment());
+    }
+
+    /**
+     * Encodes a key as one path segment. The key is encoded as it is, so callers must not encode
+     * it.
+     *
+     * @throws IllegalArgumentException If the key is null or empty, or has a slash or a dot
+     *     segment.
+     */
+    static String pathKey(String name, String key) {
+        if (key == null || key.isEmpty()) {
+            throw new IllegalArgumentException(name + " must not be null or empty");
+        }
+        if (key.indexOf('/') >= 0) {
+            throw new IllegalArgumentException(name + " must not have a '/'");
+        }
+        for (String part : key.split("\\\\")) {
+            if (part.equals(".") || part.equals("..")) {
+                throw new IllegalArgumentException(name + " must not have a '.' or '..' segment");
+            }
+        }
+        return new HttpUrl.Builder()
+                .scheme("https")
+                .host("localhost")
+                .addPathSegment(key)
+                .build()
+                .encodedPathSegments()
+                .get(0);
+    }
+
+    /**
+     * Encodes a key of a facts route. If facts are proxied through the PDP, this client also
+     * refuses the characters in PROXY_RESERVED.
+     *
+     * @throws IllegalArgumentException If the key is not valid for the route.
+     */
+    String factsPathKey(String name, String key) {
+        String encoded = pathKey(name, key);
+        if (Boolean.TRUE.equals(config.isProxyFactsViaPdp())
+                && PROXY_RESERVED.matcher(key).find()) {
+            throw new IllegalArgumentException(
+                    name
+                            + " must not have a backslash, '?', '#', percent-encoding or control"
+                            + " character, or end with ';', when facts are proxied through the"
+                            + " PDP");
+        }
+        return encoded;
     }
 
     protected Request buildRequest(Request.Builder builder) {

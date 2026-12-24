@@ -74,7 +74,8 @@ public class EnvironmentsApi extends BaseApi implements IEnvironmentsApi {
      * @return The complete URL for accessing the environments API.
      */
     private String getEnvironmentsUrl(String projectKey, String url) {
-        return buildUrl(String.format("/v2/projects/%s/envs%s", projectKey, url));
+        return buildUrl(
+                String.format("/v2/projects/%s/envs%s", pathKey("projectKey", projectKey), url));
     }
 
     /**
@@ -160,7 +161,10 @@ public class EnvironmentsApi extends BaseApi implements IEnvironmentsApi {
             throws IOException, PermitApiError, PermitContextError {
         ensureAccessLevel(ApiKeyLevel.ENVIRONMENT_LEVEL_API_KEY);
         ensureContext(ApiContextLevel.ORGANIZATION);
-        String url = getEnvironmentsUrl(projectKey, String.format("/%s", environmentKey));
+        String url =
+                getEnvironmentsUrl(
+                        projectKey,
+                        String.format("/%s", pathKey("environmentKey", environmentKey)));
         Request request = buildRequest(new Request.Builder().url(url).get());
 
         return this.<EnvironmentRead>callApiAndParseJson(request, EnvironmentRead.class);
@@ -239,7 +243,10 @@ public class EnvironmentsApi extends BaseApi implements IEnvironmentsApi {
             throws IOException, PermitApiError, PermitContextError {
         ensureAccessLevel(ApiKeyLevel.ENVIRONMENT_LEVEL_API_KEY);
         ensureContext(ApiContextLevel.ORGANIZATION);
-        String url = getEnvironmentsUrl(projectKey, String.format("/%s", environmentKey));
+        String url =
+                getEnvironmentsUrl(
+                        projectKey,
+                        String.format("/%s", pathKey("environmentKey", environmentKey)));
         RequestBody jsonBody = getJsonRequestBody(environmentData);
 
         Request request = buildRequest(new Request.Builder().url(url).patch(jsonBody));
@@ -269,7 +276,10 @@ public class EnvironmentsApi extends BaseApi implements IEnvironmentsApi {
             throws IOException, PermitApiError, PermitContextError {
         ensureAccessLevel(ApiKeyLevel.PROJECT_LEVEL_API_KEY);
         ensureContext(ApiContextLevel.ORGANIZATION);
-        String url = getEnvironmentsUrl(projectKey, String.format("/%s/copy", environmentKey));
+        String url =
+                getEnvironmentsUrl(
+                        projectKey,
+                        String.format("/%s/copy", pathKey("environmentKey", environmentKey)));
         RequestBody jsonBody = getJsonRequestBody(copyParams);
 
         Request request = buildRequest(new Request.Builder().url(url).post(jsonBody));
@@ -291,7 +301,10 @@ public class EnvironmentsApi extends BaseApi implements IEnvironmentsApi {
             throws IOException, PermitApiError, PermitContextError {
         ensureAccessLevel(ApiKeyLevel.ENVIRONMENT_LEVEL_API_KEY);
         ensureContext(ApiContextLevel.ORGANIZATION);
-        String url = getEnvironmentsUrl(projectKey, String.format("/%s", environmentKey));
+        String url =
+                getEnvironmentsUrl(
+                        projectKey,
+                        String.format("/%s", pathKey("environmentKey", environmentKey)));
         Request request = buildRequest(new Request.Builder().url(url).delete());
 
         try (Response response = client.newCall(request).execute()) {

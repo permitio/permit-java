@@ -67,12 +67,7 @@ public class ResourcesApi extends BaseApi implements IResourcesApi {
      * @return The built URL for resources.
      */
     private String getResourcesUrl(String url) {
-        return buildUrl(
-                String.format(
-                        "/v2/schema/%s/%s/resources%s",
-                        config.getContext().getProject(),
-                        config.getContext().getEnvironment(),
-                        url));
+        return buildUrl(String.format("/v2/schema/%s/resources%s", environmentPath(), url));
     }
 
     /**
@@ -150,7 +145,7 @@ public class ResourcesApi extends BaseApi implements IResourcesApi {
             throws IOException, PermitApiError, PermitContextError {
         ensureAccessLevel(ApiKeyLevel.ENVIRONMENT_LEVEL_API_KEY);
         ensureContext(ApiContextLevel.ENVIRONMENT);
-        String url = getResourcesUrl(String.format("/%s", resourceKey));
+        String url = getResourcesUrl(String.format("/%s", pathKey("resourceKey", resourceKey)));
         Request request = buildRequest(new Request.Builder().url(url).get());
 
         return this.<ResourceRead>callApiAndParseJson(request, ResourceRead.class);
@@ -225,7 +220,7 @@ public class ResourcesApi extends BaseApi implements IResourcesApi {
             throws IOException, PermitApiError, PermitContextError {
         ensureAccessLevel(ApiKeyLevel.ENVIRONMENT_LEVEL_API_KEY);
         ensureContext(ApiContextLevel.ENVIRONMENT);
-        String url = getResourcesUrl(String.format("/%s", resourceKey));
+        String url = getResourcesUrl(String.format("/%s", pathKey("resourceKey", resourceKey)));
         RequestBody jsonBody = getJsonRequestBody(resourceData);
 
         Request request = buildRequest(new Request.Builder().url(url).put(jsonBody));
@@ -249,7 +244,7 @@ public class ResourcesApi extends BaseApi implements IResourcesApi {
             throws IOException, PermitApiError, PermitContextError {
         ensureAccessLevel(ApiKeyLevel.ENVIRONMENT_LEVEL_API_KEY);
         ensureContext(ApiContextLevel.ENVIRONMENT);
-        String url = getResourcesUrl(String.format("/%s", resourceKey));
+        String url = getResourcesUrl(String.format("/%s", pathKey("resourceKey", resourceKey)));
         RequestBody jsonBody = getJsonRequestBody(resourceData);
 
         Request request = buildRequest(new Request.Builder().url(url).patch(jsonBody));
@@ -269,7 +264,7 @@ public class ResourcesApi extends BaseApi implements IResourcesApi {
     public void delete(String resourceKey) throws IOException, PermitApiError, PermitContextError {
         ensureAccessLevel(ApiKeyLevel.ENVIRONMENT_LEVEL_API_KEY);
         ensureContext(ApiContextLevel.ENVIRONMENT);
-        String url = getResourcesUrl(String.format("/%s", resourceKey));
+        String url = getResourcesUrl(String.format("/%s", pathKey("resourceKey", resourceKey)));
         Request request = buildRequest(new Request.Builder().url(url).delete());
 
         try (Response response = client.newCall(request).execute()) {

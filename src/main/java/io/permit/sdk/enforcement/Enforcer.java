@@ -2,6 +2,11 @@ package io.permit.sdk.enforcement;
 
 import com.google.gson.Gson;
 import com.google.gson.JsonParseException;
+import com.google.gson.TypeAdapter;
+import com.google.gson.annotations.JsonAdapter;
+import com.google.gson.stream.JsonReader;
+import com.google.gson.stream.JsonToken;
+import com.google.gson.stream.JsonWriter;
 
 import io.permit.sdk.PermitConfig;
 import io.permit.sdk.api.HttpLoggingInterceptor;
@@ -9,6 +14,7 @@ import io.permit.sdk.api.PermitApiError;
 import io.permit.sdk.util.Context;
 import io.permit.sdk.util.ContextStore;
 
+import okhttp3.HttpUrl;
 import okhttp3.MediaType;
 import okhttp3.OkHttpClient;
 import okhttp3.Request;
@@ -19,12 +25,16 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.io.IOException;
+import java.io.StringReader;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Deque;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.stream.Collectors;
+import java.util.Set;
 
 /**
  * The {@code EnforcerInput} class represents the input data for the Permit PDP enforcement API. It
@@ -73,11 +83,28 @@ class CheckUrlInput {
     }
 }
 
+/** Reads a decision, which must be a JSON boolean. Gson alone also converts strings. */
+class DecisionAdapter extends TypeAdapter<Boolean> {
+    @Override
+    public Boolean read(JsonReader in) throws IOException {
+        if (in.peek() != JsonToken.BOOLEAN) {
+            throw new JsonParseException("Expected a boolean decision at " + in.getPath());
+        }
+        return in.nextBoolean();
+    }
+
+    @Override
+    public void write(JsonWriter out, Boolean value) throws IOException {
+        out.value(value);
+    }
+}
+
 /**
  * The {@code OpaResult} class represents the result of a Permit enforcement check returned by the
  * policy agent.
  */
 class OpaResult {
+    @JsonAdapter(DecisionAdapter.class)
     public final Boolean allow;
 
     /**
@@ -95,6 +122,7 @@ class OpaResult {
  * query.
  */
 class TenantResult {
+    @JsonAdapter(DecisionAdapter.class)
     public final Boolean allow;
 
     public final TenantDetails tenant;
@@ -137,6 +165,10 @@ class OpaBulkResult {
  */
 public class Enforcer implements IEnforcerApi {
     static final Logger logger = LoggerFactory.getLogger(Enforcer.class);
+
+    /** The default limit of current Gson versions. */
+    private static final int MAX_NESTING = 255;
+
     public final ContextStore contextStore = new ContextStore();
     private final OkHttpClient client;
     private final PermitConfig config;
@@ -158,6 +190,18 @@ public class Enforcer implements IEnforcerApi {
                         .build();
     }
 
+    private static String url(String name, String address, String path) {
+        // Without a host, OkHttp takes the start of the path as the host.
+        HttpUrl base = address == null ? null : HttpUrl.parse(address);
+        if (base == null
+                || base.encodedFragment() != null
+                || HttpUrl.parse(address + path) == null) {
+            throw new IllegalArgumentException(
+                    "The " + name + " must be an http or https URL with a host and no fragment");
+        }
+        return address + path;
+    }
+
     private <T> T callApiAndParseJson(Request request, String requestRepr, Class<T> modelClass)
             throws IOException, PermitApiError {
         try (Response response = client.newCall(request).execute()) {
@@ -166,6 +210,7 @@ public class Enforcer implements IEnforcerApi {
                 throw new PermitApiError(
                         requestRepr + " returned HTTP " + response.code(), response.code(), text);
             }
+            requireStrictJson(text);
             T result = new Gson().fromJson(text, modelClass);
             if (result == null) {
                 throw new IOException(requestRepr + " returned no result");
@@ -176,11 +221,91 @@ public class Enforcer implements IEnforcerApi {
         }
     }
 
-    private static boolean decision(OpaResult result) throws IOException {
-        if (result == null || result.allow == null) {
+    /**
+     * Refuses what {@link Gson#fromJson} accepts beyond JSON, and repeated names, of which it keeps
+     * the last. Uses only what old Gson versions have, because an application can pin one. They
+     * have no nesting limit and report a malformed escape as a NumberFormatException.
+     */
+    private static void requireStrictJson(String text) {
+        requireLowerCaseLiterals(text);
+        Deque<Set<String>> objects = new ArrayDeque<>();
+        int depth = 0;
+        try (JsonReader reader = new JsonReader(new StringReader(text))) {
+            for (JsonToken token = reader.peek();
+                    token != JsonToken.END_DOCUMENT;
+                    token = reader.peek()) {
+                if (token == JsonToken.BEGIN_OBJECT || token == JsonToken.BEGIN_ARRAY) {
+                    if (++depth > MAX_NESTING) {
+                        throw new JsonParseException("Nested deeper than " + MAX_NESTING);
+                    }
+                } else if (token == JsonToken.END_OBJECT || token == JsonToken.END_ARRAY) {
+                    depth--;
+                }
+                switch (token) {
+                    case BEGIN_OBJECT:
+                        reader.beginObject();
+                        objects.push(new HashSet<>());
+                        break;
+                    case END_OBJECT:
+                        reader.endObject();
+                        objects.pop();
+                        break;
+                    case BEGIN_ARRAY:
+                        reader.beginArray();
+                        break;
+                    case END_ARRAY:
+                        reader.endArray();
+                        break;
+                    case NAME:
+                        if (!objects.element().add(reader.nextName())) {
+                            throw new JsonParseException("Repeated name at " + reader.getPath());
+                        }
+                        break;
+                    default:
+                        reader.skipValue();
+                }
+            }
+        } catch (IOException | NumberFormatException invalid) {
+            throw new JsonParseException(invalid);
+        }
+    }
+
+    /** Gson reads {@code TRUE} as true. Outside strings, JSON has no capital but an exponent's. */
+    private static void requireLowerCaseLiterals(String text) {
+        boolean quoted = false;
+        for (int i = 0; i < text.length(); i++) {
+            char c = text.charAt(i);
+            if (c == '"') {
+                quoted = !quoted;
+            } else if (quoted && c == '\\') {
+                i++;
+            } else if (!quoted && c >= 'A' && c <= 'Z') {
+                boolean exponent = c == 'E' && i > 0 && Character.isDigit(text.charAt(i - 1));
+                if (!exponent) {
+                    throw new JsonParseException("Unexpected '" + c + "' at offset " + i);
+                }
+            }
+        }
+    }
+
+    private static boolean decision(Boolean allow) throws IOException {
+        if (allow == null) {
             throw new IOException("PDP response is missing a decision");
         }
-        return result.allow;
+        return allow;
+    }
+
+    private static boolean decision(OpaResult result) throws IOException {
+        return decision(result == null ? null : result.allow);
+    }
+
+    private static void requireNoNullEntry(Map<String, ObjectPermissions> permissions)
+            throws IOException {
+        for (Map.Entry<String, ObjectPermissions> entry : permissions.entrySet()) {
+            if (entry.getValue() == null) {
+                throw new IOException("The response has no permissions for " + entry.getKey());
+            }
+        }
     }
 
     /**
@@ -208,7 +333,7 @@ public class Enforcer implements IEnforcerApi {
         RequestBody body = RequestBody.create(requestBody, MediaType.parse("application/json"));
 
         // create the request
-        String url = String.format("%s/allowed", this.config.getPdpAddress());
+        String url = url("PDP address", this.config.getPdpAddress(), "/allowed");
         Request request =
                 new Request.Builder()
                         .url(url)
@@ -258,7 +383,7 @@ public class Enforcer implements IEnforcerApi {
         RequestBody body = RequestBody.create(requestBody, MediaType.parse("application/json"));
 
         // create the request
-        String apiUrl = String.format("%s/allowed_url", this.config.getPdpAddress());
+        String apiUrl = url("PDP address", this.config.getPdpAddress(), "/allowed_url");
         Request request =
                 new Request.Builder()
                         .url(apiUrl)
@@ -295,7 +420,7 @@ public class Enforcer implements IEnforcerApi {
         RequestBody body = RequestBody.create(requestBody, MediaType.parse("application/json"));
 
         // create the request
-        String url = String.format("%s/allowed/bulk", this.config.getPdpAddress());
+        String url = url("PDP address", this.config.getPdpAddress(), "/allowed/bulk");
         Request request =
                 new Request.Builder()
                         .url(url)
@@ -337,7 +462,7 @@ public class Enforcer implements IEnforcerApi {
         RequestBody body = RequestBody.create(requestBody, MediaType.parse("application/json"));
 
         // create the request
-        String url = String.format("%s/allowed/all-tenants", this.config.getPdpAddress());
+        String url = url("PDP address", this.config.getPdpAddress(), "/allowed/all-tenants");
         Request request =
                 new Request.Builder()
                         .url(url)
@@ -354,11 +479,18 @@ public class Enforcer implements IEnforcerApi {
 
         AllTenantsResult result =
                 this.callApiAndParseJson(request, requestRepr, AllTenantsResult.class);
-        List<TenantDetails> tenants =
-                Arrays.stream(result.allowed_tenants)
-                        .map(r -> r.tenant)
-                        .collect(Collectors.toList());
-
+        if (result.allowed_tenants == null) {
+            throw new IOException("PDP response is missing the allowed tenants");
+        }
+        List<TenantDetails> tenants = new ArrayList<>();
+        for (TenantResult entry : result.allowed_tenants) {
+            if (decision(entry == null ? null : entry.allow)) {
+                if (entry.tenant == null || entry.tenant.key == null) {
+                    throw new IOException("PDP response is missing the tenant of a decision");
+                }
+                tenants.add(entry.tenant);
+            }
+        }
         return tenants;
     }
 
@@ -377,7 +509,7 @@ public class Enforcer implements IEnforcerApi {
         RequestBody body = RequestBody.create(requestBody, MediaType.parse("application/json"));
 
         // create the request
-        String url = String.format("%s/user-permissions", this.config.getPdpAddress());
+        String url = url("PDP address", this.config.getPdpAddress(), "/user-permissions");
         Request request =
                 new Request.Builder()
                         .url(url)
@@ -394,7 +526,7 @@ public class Enforcer implements IEnforcerApi {
 
         UserPermissions result =
                 this.callApiAndParseJson(request, requestRepr, UserPermissions.class);
-
+        requireNoNullEntry(result);
         return result;
     }
 
@@ -427,7 +559,8 @@ public class Enforcer implements IEnforcerApi {
 
         RequestBody body = RequestBody.create(requestBody, MediaType.parse("application/json"));
         String PERMISSIONS_PATH = "permit/user_permissions/permissions";
-        String url = String.format("%s/v1/data/%s", this.config.getOpaAddress(), PERMISSIONS_PATH);
+        String url =
+                url("OPA address", this.config.getOpaAddress(), "/v1/data/" + PERMISSIONS_PATH);
         Request request =
                 new Request.Builder()
                         .url(url)
@@ -445,6 +578,10 @@ public class Enforcer implements IEnforcerApi {
         UserPermissionsOpa result =
                 this.callApiAndParseJson(request, requestRepr, UserPermissionsOpa.class);
 
+        if (result.getResult() == null) {
+            throw new IOException("OPA response is missing the result");
+        }
+        requireNoNullEntry(result.getResult());
         UserPermissions userPermissions = new UserPermissions();
         userPermissions.putAll(result.getResult());
 
@@ -459,7 +596,7 @@ public class Enforcer implements IEnforcerApi {
         RequestBody body = RequestBody.create(requestBody, MediaType.parse("application/json"));
 
         // create the request
-        String url = String.format("%s/user-tenants", this.config.getPdpAddress());
+        String url = url("PDP address", this.config.getPdpAddress(), "/user-tenants");
         Request request =
                 new Request.Builder()
                         .url(url)
@@ -476,9 +613,12 @@ public class Enforcer implements IEnforcerApi {
 
         TenantDetails[] result =
                 this.callApiAndParseJson(request, requestRepr, TenantDetails[].class);
-        List<TenantDetails> tenants = Arrays.stream(result).collect(Collectors.toList());
-
-        return tenants;
+        for (TenantDetails tenant : result) {
+            if (tenant == null || tenant.key == null) {
+                throw new IOException("PDP response is missing the key of a tenant");
+            }
+        }
+        return new ArrayList<>(Arrays.asList(result));
     }
 
     @Override

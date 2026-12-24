@@ -84,8 +84,8 @@ public class Resource {
         private final String resourceDelimiter = ":";
 
         public Builder(String resourceString) {
-            String[] parts = resourceString.split(resourceDelimiter);
-            if (parts.length < 1 || parts.length > 2) {
+            String[] parts = resourceString.split(resourceDelimiter, -1);
+            if (parts.length > 2 || isBlank(parts[0])) {
                 throw new IllegalArgumentException(
                         String.format(
                                 "permit.check() got invalid resource string: '%s'",
@@ -93,12 +93,30 @@ public class Resource {
             }
             this.type = parts[0];
             if (parts.length > 1) {
-                this.key = parts[1];
+                this.key = requireNotBlank(parts[1]);
             }
         }
 
+        private static String requireNotBlank(String key) {
+            if (isBlank(key)) {
+                throw new IllegalArgumentException("The resource key must not be blank");
+            }
+            return key;
+        }
+
+        private static boolean isBlank(String value) {
+            return value.trim().isEmpty();
+        }
+
+        /**
+         * Sets the key of the resource instance.
+         *
+         * @param key The key, or {@code null} for the resource type.
+         * @return The updated {@code Builder} object.
+         * @throws IllegalArgumentException If the key is blank.
+         */
         public Builder withKey(String key) {
-            this.key = key;
+            this.key = key == null ? null : requireNotBlank(key);
             return this;
         }
 

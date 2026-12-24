@@ -14,7 +14,7 @@ import java.util.concurrent.Executors;
 
 /** A loopback server that records each request as it was sent and returns a fixed reply. */
 public final class WireServer implements AutoCloseable {
-    /** A recorded request. The target is the path and query. */
+    /** A recorded request. The target is the path and query, still percent-encoded. */
     public record Sent(String method, String target, String body) {}
 
     public final List<Sent> requests = new CopyOnWriteArrayList<>();

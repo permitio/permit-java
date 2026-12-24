@@ -73,11 +73,8 @@ public class ResourceActionGroupsApi extends BaseApi implements IResourceActionG
     private String getResourceActionGroupsUrl(String resourceKey, String url) {
         return buildUrl(
                 String.format(
-                        "/v2/schema/%s/%s/resources/%s/action_groups%s",
-                        config.getContext().getProject(),
-                        config.getContext().getEnvironment(),
-                        resourceKey,
-                        url));
+                        "/v2/schema/%s/resources/%s/action_groups%s",
+                        environmentPath(), pathKey("resourceKey", resourceKey), url));
     }
 
     /**
@@ -163,7 +160,9 @@ public class ResourceActionGroupsApi extends BaseApi implements IResourceActionG
             throws IOException, PermitApiError, PermitContextError {
         ensureAccessLevel(ApiKeyLevel.ENVIRONMENT_LEVEL_API_KEY);
         ensureContext(ApiContextLevel.ENVIRONMENT);
-        String url = getResourceActionGroupsUrl(resourceKey, String.format("/%s", groupKey));
+        String url =
+                getResourceActionGroupsUrl(
+                        resourceKey, String.format("/%s", pathKey("groupKey", groupKey)));
         Request request = buildRequest(new Request.Builder().url(url).get());
 
         return this.<ResourceActionGroupRead>callApiAndParseJson(
@@ -246,7 +245,9 @@ public class ResourceActionGroupsApi extends BaseApi implements IResourceActionG
             throws IOException, PermitApiError, PermitContextError {
         ensureAccessLevel(ApiKeyLevel.ENVIRONMENT_LEVEL_API_KEY);
         ensureContext(ApiContextLevel.ENVIRONMENT);
-        String url = getResourceActionGroupsUrl(resourceKey, String.format("/%s", groupKey));
+        String url =
+                getResourceActionGroupsUrl(
+                        resourceKey, String.format("/%s", pathKey("groupKey", groupKey)));
         RequestBody jsonBody = getJsonRequestBody(groupData);
 
         Request request = buildRequest(new Request.Builder().url(url).patch(jsonBody));
@@ -268,7 +269,9 @@ public class ResourceActionGroupsApi extends BaseApi implements IResourceActionG
             throws IOException, PermitApiError, PermitContextError {
         ensureAccessLevel(ApiKeyLevel.ENVIRONMENT_LEVEL_API_KEY);
         ensureContext(ApiContextLevel.ENVIRONMENT);
-        String url = getResourceActionGroupsUrl(resourceKey, String.format("/%s", groupKey));
+        String url =
+                getResourceActionGroupsUrl(
+                        resourceKey, String.format("/%s", pathKey("groupKey", groupKey)));
         Request request = buildRequest(new Request.Builder().url(url).delete());
 
         try (Response response = client.newCall(request).execute()) {

@@ -9,11 +9,6 @@ sync users, assign roles and manage resources through the Permit API.
 
 ## Install
 
-> **Version 2.3.0 is not released yet.** The current version is 2.2.5. Use
-> `io.permit:permit-sdk-java:2.2.5` from
-> [Maven Central](https://central.sonatype.com/artifact/io.permit/permit-sdk-java/2.2.5), without
-> the `permit` repository. The rest of this section describes 2.3.0.
-
 The SDK is published to Permit's own Maven repository at `https://maven.permit.io`. Version
 2.3.0 and later are only available there, not on Maven Central. The dependencies of the SDK
 still come from Maven Central, so keep both repositories.
