@@ -8,8 +8,8 @@ This history covers stable numbered versions. Version 2.3.0 and later are on
 ## 3.0.0
 
 - The SDK requires Java 17 and moves to the `io.permit:permit-java` artifact and the
-  `io.permit.client` package. The [migration guide](MIGRATION.md#from-2x-to-30) lists each change
-  with an ID, and starts with those that the compiler does not find.
+  `io.permit.client` package. The [migration guide](MIGRATION.md#from-2x-to-30) gives each change it
+  describes an ID, and starts with those that the compiler does not find.
 - The JAR is the Java module `io.permit.client`, and also works on the class path. Its only
   dependency is the JSpecify annotations, and no longer OkHttp, Kotlin, SLF4J or Gson. It has a
   private copy of the Gson classes that it uses, so it works next to any version of Gson.
