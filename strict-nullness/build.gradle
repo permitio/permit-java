@@ -1,0 +1,46 @@
+// An application that checks its own nullness strictly against the SDK. Never published.
+// It compiles only while the SDK's nullness annotations are present and usable by a caller.
+plugins {
+    id 'java'
+}
+
+dependencyLocking {
+    lockAllConfigurations()
+    lockMode = LockMode.STRICT
+}
+
+dependencies {
+    implementation project(':')
+    annotationProcessor libs.error.prone.core
+    annotationProcessor libs.nullaway
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = 17
+    options.compilerArgs.addAll([
+        '-Xlint:all',
+        // Error Prone's annotation processor claims no annotations of this project.
+        '-Xlint:-processing',
+        '-Werror',
+        '-XDcompilePolicy=simple',
+        '--should-stop=ifError=FLOW',
+        ['-Xplugin:ErrorProne',
+         '-Xep:NullAway:ERROR',
+         '-XepOpt:NullAway:AnnotatedPackages=io.permit',
+         '-XepOpt:NullAway:JSpecifyMode=true',
+         '-Xep:RequireExplicitNullMarking:ERROR'].join(' ')
+    ])
+    options.fork = true
+    def packages = { option, names ->
+        names.collect {
+            "--${option}=jdk.compiler/com.sun.tools.javac.${it}=ALL-UNNAMED".toString()
+        }
+    }
+    options.forkOptions.jvmArgs.addAll(packages('add-exports',
+        ['api', 'file', 'main', 'model', 'parser', 'processing', 'tree', 'util']))
+    options.forkOptions.jvmArgs.addAll(packages('add-opens', ['code', 'comp']))
+}
+
+// There are no tests, so name the compilation that is the check.
+tasks.named('check') { dependsOn 'compileJava' }
