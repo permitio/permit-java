@@ -8,8 +8,8 @@ This history covers stable numbered versions. Version 2.3.0 and later are on
 ## 3.0.0
 
 - The SDK requires Java 17 and moves to the `io.permit:permit-java` artifact and the
-  `io.permit.client` package. The [migration guide](MIGRATION.md#from-2x-to-30) lists each change
-  with an ID, and starts with those that the compiler does not find.
+  `io.permit.client` package. The [migration guide](MIGRATION.md#from-2x-to-30) gives each change it
+  describes an ID, and starts with those that the compiler does not find.
 - The JAR is the Java module `io.permit.client`, and also works on the class path. Its only
   dependency is the JSpecify annotations, and no longer OkHttp, Kotlin, SLF4J or Gson. It has a
   private copy of the Gson classes that it uses, so it works next to any version of Gson.
@@ -80,8 +80,9 @@ These checks can break code that worked with 2.2.5.
 - `AttributeType` has the values `OBJECT` and `OBJECT_ARRAY`. Before, the type of such an
   attribute was null.
 - The read timeout of proxied facts calls is ten seconds longer than the facts sync wait.
-- Members that 3.0 removes are marked as deprecated. Their Javadoc names a replacement, or
-  says that there is none.
+- Many members that 3.0 removes are marked as deprecated. Their Javadoc names a replacement, or
+  says that there is none. Others are not marked, such as `getToken` and `getPdpAddress` of
+  `PermitConfig`. See the [migration guide](MIGRATION.md#from-2x-to-30).
 - The first `Permit` client of a process logs one warning: 2.x will be deprecated when 3.0.0
   ships. Version 3.0.0 is a new artifact, `io.permit:permit-java`, with the package
   `io.permit.client`.
