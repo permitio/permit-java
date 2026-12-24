@@ -192,15 +192,32 @@ class CompareLiveSpecsTest {
     }
 
     @Test
-    void writesOneOutputForTheMessageAndASummaryWithTheDetails() throws Exception {
-        replies.put("/control-plane", SPEC.replace("/roles", "/gr`oups\\n# title"));
-        List<CompareLiveSpecs.Result> results = compare();
-        String output = CompareLiveSpecs.output(results);
+    void theReportForTheMessageSaysWhatIsKnown() throws Exception {
+        assertEquals(
+                "report={\"result\":\"passed\",\"reason\":\"\",\"lines\":[]}\n",
+                CompareLiveSpecs.output(compare()));
+        replies.remove("/pdp-cloud");
+        JsonObject incomplete = report();
+        // Nothing changed so far, but that is not the same as "passed".
+        assertEquals("unknown", Json.text(incomplete, "result"));
+        assertTrue(Json.text(incomplete, "reason").startsWith("pdp-cloud was not compared: "));
+        replies.put("/control-plane", SPEC.replace("list_roles", "all_roles"));
+        JsonObject changed = report();
+        assertEquals("found", Json.text(changed, "result"));
+        assertEquals(Json.text(incomplete, "reason"), Json.text(changed, "reason"));
+        assertEquals("[\"`control-plane`: 1 operation changed\"]", changed.get("lines").toString());
+    }
+
+    private JsonObject report() throws IOException, InterruptedException {
+        String output = CompareLiveSpecs.output(compare());
         assertEquals(1, output.lines().count());
-        assertTrue(
-                output.startsWith("report=[{\"spec\":\"control-plane\",\"state\":\"changed\""),
-                output);
-        String summary = CompareLiveSpecs.summary(results);
+        return Json.parse(output.substring("report=".length()));
+    }
+
+    @Test
+    void writesASummaryWithTheDetails() throws Exception {
+        replies.put("/control-plane", SPEC.replace("/roles", "/gr`oups\\n# title"));
+        String summary = CompareLiveSpecs.summary(compare());
         assertTrue(summary.contains("- `operation added: GET /gr'oups # title`\n"), summary);
         assertTrue(summary.contains("**pdp-cloud**: same as pinned\n"), summary);
     }

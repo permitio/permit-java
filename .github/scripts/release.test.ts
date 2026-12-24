@@ -174,7 +174,6 @@ test('a release comes from a matching tag on master or a release branch', (conte
   }
   const rejected = run(commits.feature);
   assert.match(rejected.stdout, /master or a release\/\* branch/u);
-  // The notify job trusts the commit only if this script reported a version.
   assert.equal(rejected.output, '');
   // Rules for release/* do not protect a branch that is just called release.
   git('update-ref', '-d', 'refs/remotes/origin/release/3.0');
@@ -548,11 +547,6 @@ test('the workflow asks for two approvals and publishes only tested files', () =
     ],
   );
   assert.ok(position(/actions\/attest@/u) < position(/publish-maven\.sh/u));
-  // The message must fit the workflow that released, but a rejected commit gets no secret.
-  assert.equal(
-    jobs['notify']?.steps?.[0]?.with?.['ref'],
-    "${{ needs.validate.outputs.version && github.sha || 'refs/heads/master' }}",
-  );
   const copy = jobs['github-packages'];
   assert.match(copy?.if ?? '', /!cancelled\(\) && needs\.publish\.outputs\.approved == 'true'/u);
   const waiting = Object.keys(jobs).filter((name) =>

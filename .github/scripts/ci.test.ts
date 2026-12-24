@@ -5,7 +5,6 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test, type TestContext } from 'node:test';
 import { parse } from 'yaml';
-import { WEBHOOK } from '#ci/slack-testing.ts';
 
 interface Job {
   name: string;
@@ -180,37 +179,6 @@ function tempDirectory(context: TestContext) {
   context.after(() => rmSync(folder, { recursive: true }));
   return folder;
 }
-
-test('a failed gate on master links the run, and a refused Slack post fails', (context) => {
-  const alert = jobs.alert.steps[0]?.run;
-  assert.ok(alert);
-  const folder = tempDirectory(context);
-  writeFileSync(join(folder, 'curl'), '#!/usr/bin/env bash\nset -euo pipefail\ncat\nexit 22\n', {
-    mode: 0o700,
-  });
-  const run = (webhook: string, repository = 'example/sdk') =>
-    spawnSync('bash', ['-euo', 'pipefail', '-c', alert], {
-      encoding: 'utf8',
-      env: {
-        PATH: `${folder}:${process.env['PATH']}`,
-        WEBHOOK: webhook,
-        GITHUB_SERVER_URL: 'https://github.com',
-        GITHUB_REPOSITORY: repository,
-        GITHUB_RUN_ID: '123',
-      },
-    });
-  const missing = run('');
-  assert.equal(missing.status, 0);
-  assert.match(missing.stdout, /::notice/u);
-  // A fork cannot have the secret. In this repository, nobody would hear of the failure.
-  const unset = run('', 'permitio/permit-java');
-  assert.equal(unset.status, 1);
-  assert.match(unset.stdout, /::error/u);
-  assert.equal(run('https://example.invalid').status, 1);
-  const refused = run(WEBHOOK);
-  assert.equal(refused.status, 22);
-  assert.match(refused.stdout, /example\/sdk\/actions\/runs\/123/u);
-});
 
 test('an unverified Gitleaks download is rejected before extraction', (context) => {
   const folder = tempDirectory(context);

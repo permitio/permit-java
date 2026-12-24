@@ -11,7 +11,6 @@ import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.TreeMap;
 import java.util.stream.Stream;
@@ -44,11 +43,7 @@ public final class CompareLiveSpecs {
      * @param summary what changed, in a few words, or why there is no result
      * @param details one line for each change
      */
-    record Result(String spec, State state, String summary, List<String> details) {
-        String stateName() {
-            return state.name().toLowerCase(Locale.ROOT);
-        }
-    }
+    record Result(String spec, State state, String summary, List<String> details) {}
 
     /**
      * Prints what changed. A difference is no failure, and a spec that could not be compared is.
@@ -194,16 +189,27 @@ public final class CompareLiveSpecs {
                 List.of("latest: permitio/pdp-v2@" + latest));
     }
 
-    /** Returns the line for GITHUB_OUTPUT. It leaves out the details, which can be long. */
+    /**
+     * Returns the line for GITHUB_OUTPUT, a check report for {@code permitio/actions/slack-notify}.
+     * It leaves out the details, which can be long.
+     */
     static String output(List<Result> results) {
-        JsonArray report = new JsonArray();
+        JsonArray changed = new JsonArray();
+        List<String> unknown = new ArrayList<>();
         for (Result result : results) {
-            JsonObject entry = new JsonObject();
-            entry.addProperty("spec", result.spec());
-            entry.addProperty("state", result.stateName());
-            entry.addProperty("summary", result.summary());
-            report.add(entry);
+            switch (result.state()) {
+                case SAME -> {}
+                case CHANGED -> changed.add(code(result.spec()) + ": " + result.summary());
+                case UNKNOWN ->
+                        unknown.add(
+                                result.spec() + " was not compared: " + oneLine(result.summary()));
+            }
         }
+        JsonObject report = new JsonObject();
+        String same = unknown.isEmpty() ? "passed" : "unknown";
+        report.addProperty("result", changed.isEmpty() ? same : "found");
+        report.addProperty("reason", String.join("; ", unknown));
+        report.add("lines", changed);
         return "report=" + report + "\n";
     }
 
@@ -226,6 +232,10 @@ public final class CompareLiveSpecs {
 
     /** Keeps text from outside on one line, and from formatting itself. */
     private static String code(String text) {
-        return "`" + text.replaceAll("\\s+", " ").replace('`', '\'') + "`";
+        return "`" + oneLine(text).replace('`', '\'') + "`";
+    }
+
+    private static String oneLine(String text) {
+        return text.replaceAll("\\s+", " ");
     }
 }

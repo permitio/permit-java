@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import type { Finding } from '#ci/pnpm-audit.ts';
-import { InputError } from '#ci/slack.ts';
+import { InputError } from '#ci/step.ts';
 
 /** The lockfiles that audit.sh scans. The last one also matches the end of the others' paths. */
 export const LOCKFILES = [

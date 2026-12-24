@@ -48,90 +48,43 @@ jobs:
     if: ${{ always() && github.ref == 'refs/heads/master' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
+    permissions: {}
     steps:
-      - name: Check out source
-        if: ${{ always() }}
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Set up Node.js
-        if: ${{ always() }}
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version-file: package.json
-          package-manager-cache: false
+      # It posts after every comparison, so that silence means that the job did not run.
       - name: Post the comparison to Slack
         id: post
         if: ${{ always() }}
-        env:
-          DRIFT_RESULT: ${{ needs.compare.result }}
-          DRIFT_REPORT: ${{ needs.compare.outputs.report }}
-          PERMITIO_SECURITY_ALERTS_SLACK_WEBHOOK_URL: >-
-            ${{ secrets.PERMITIO_SECURITY_ALERTS_SLACK_WEBHOOK_URL }}
-        run: node .github/scripts/spec-drift-slack.ts
-      - name: Post that the run failed
-        if: ${{ always() && steps.post.outcome != 'success' }}
-        shell: bash
-        env:
-          WEBHOOK: ${{ secrets.PERMITIO_SECURITY_ALERTS_SLACK_WEBHOOK_URL }}
-          SECRET_NAME: PERMITIO_SECURITY_ALERTS_SLACK_WEBHOOK_URL
-          TITLE: ':rotating_light: Permit API specs: the weekly comparison could not report'
-          DETAIL: >-
-            The comparison of ${{ github.repository }} (${{ github.ref_name }}) could not post
-            its result, so changes of the published API specs are unknown.
-        run: |
-          set -euo pipefail
-          run_url="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
-          webhook=""
-          read -r webhook <<<"${WEBHOOK}" || true
-          not_set="${SECRET_NAME} is not set, so Slack was not told that this run failed."
-          if [[ -z ${webhook} ]]; then
-            if [[ ${GITHUB_REPOSITORY} == "permitio/permit-java" &&
-                  ${GITHUB_EVENT_NAME} != pull_request* ]]; then
-              echo "::error title=Slack not configured::${not_set}"
-              exit 1
-            fi
-            echo "::notice title=Slack not configured::${not_set}"
-            exit 0
-          fi
-          if [[ ! ${webhook} =~ ^https://hooks\.slack\.com/services/[A-Za-z0-9_/-]+$ ]]; then
-            echo "::error title=Slack post failed::Invalid Slack URL in ${SECRET_NAME}."
-            exit 1
-          fi
-          payload="${RUNNER_TEMP}/slack-run-failed.json"
-          detail=${DETAIL}
-          # DETAIL can hold a tag or a branch name. As escapeMrkdwn in slack.ts does, it is
-          # kept on one line, and can neither ping, link nor format itself. It is cut after
-          # escaping, to 1400 characters, so it fits in Slack's 3000 even when each
-          # character is an emoji, which counts as two.
-          jq -n --arg title "${TITLE}" --arg detail "${detail}" --arg run "${run_url}" '
-            def inert:
-              gsub("[\t\n\r\u000b\u000c\u0085\u2028\u2029]+"; " ")
-              | gsub("[[:cntrl:]]|\\p{Cf}"; "")
-              | gsub("&"; "&amp;") | gsub("<"; "&lt;") | gsub(">"; "&gt;")
-              | gsub("@(?<m>channel|here|everyone)"; "@" + ([8203] | implode) + .m; "i")
-              | gsub("`"; [8217] | implode) | gsub("\\*"; [8727] | implode)
-              | gsub("_"; [65343] | implode) | gsub("~"; [65374] | implode);
-            def fit:
-              if length > 1400 then (.[:1399] | sub("&[a-z]*$"; "")) + ([8230] | implode)
-              else . end;
+        uses: permitio/actions/slack-notify@6b18f2be28883bd66ee2efdf44cdf98fa789cc4d # v1.0.0
+        with:
+          webhook-url: ${{ secrets.PERMITIO_RND_SLACK_WEBHOOK_URL }}
+          message: checks
+          needs: ${{ toJSON(needs) }}
+          config: |
             {
-              text: $title,
-              blocks: [
-                {type: "header", text: {type: "plain_text", text: $title, emoji: true}},
-                {type: "section", text: {type: "mrkdwn", text: ($detail | inert | fit)}},
-                {type: "context", elements: [{type: "mrkdwn", text: "<\($run)|View the run>"}]}
+              "title": "The comparison of the API specs",
+              "post": "always",
+              "parts": [
+                {
+                  "type": "check",
+                  "title": "Comparison",
+                  "report": "{needs.compare.outputs.report}",
+                  "passed": "The published specs are the same as the pinned ones",
+                  "found": "The published specs changed",
+                  "level": "notice"
+                }
               ],
-              unfurl_links: false,
-              unfurl_media: false
-            }' >"${payload}"
-          # The webhook reaches curl in a config it reads from a pipe, not on its command
-          # line, which every process on the runner can read. The check above leaves it no
-          # quote or backslash, which the config would read as its own syntax.
-          if ! curl --silent --show-error --fail --proto '=https' --max-time 10 --retry 2 \
-            --header 'Content-Type: application/json' --data-binary "@${payload}" \
-            --config <(printf 'url = "%s"\n' "${webhook}") >/dev/null; then
-            echo "::error title=Slack post failed::Check ${SECRET_NAME} and webhook access."
-            exit 1
-          fi
-          echo "Posted that the run failed to Slack."
+              "when-found": "The job summary names each change. [How to refresh a spec](https://github.com/permitio/permit-java/blob/master/api-specs/README.md#refresh-a-spec)",
+              "when-failed": "Until the comparison passes, a change of the published specs can go unseen."
+            }
+      - name: Post that the action did not start
+        if: ${{ always() && steps.post.outputs.outcome == '' }}
+        env:
+          WEBHOOK: ${{ secrets.PERMITIO_RND_SLACK_WEBHOOK_URL }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          TEXT: >-
+            :rotating_light: permit-java: the comparison of the API specs could not post its result.
+        run: |
+          jq -n --arg text "$TEXT <$RUN|View the run>" '{text: $text}' |
+            curl --fail --silent --show-error --proto '=https' --max-time 10 --retry 2 \
+              --header 'Content-Type: application/json' --data-binary @- \
+              --config <(printf 'url = "%s"\n' "$WEBHOOK") >/dev/null

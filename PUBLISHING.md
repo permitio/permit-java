@@ -72,9 +72,9 @@ failure appears in the Slack message but does not stop the release.
 `https://permitio.github.io/permit-java/` shows the Javadoc of the newest final version. The
 [reference workflow](.github/workflows/reference.yml) takes the `-javadoc.jar` from
 `https://maven.permit.io`, verifies its attestation and deploys its pages. A release candidate does
-not change the site, and a maintenance release of an older line keeps the newest version there. A
-failure appears in the Slack message and does not stop the release. Then rerun the failed jobs, or
-start the deployment by hand:
+not change the site, so its Slack message says that this job did not run. A maintenance release of
+an older line keeps the newest version there. A failure appears in the Slack message and does not
+stop the release. Then rerun the failed jobs, or start the deployment by hand:
 
 ```sh
 gh workflow run reference.yml --ref master
