@@ -1,0 +1,144 @@
+name: Slack dry run (temporary)
+
+# Shows that this repository may use the shared action and what it would post. It has no webhook.
+on:
+  push:
+    branches: [zeev/per-22254-shared-slack-action]
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash --noprofile --norc -euo pipefail {0}
+
+concurrency:
+  group: slack-dry-run
+
+jobs:
+  compare:
+    name: Compare the published specs
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    outputs:
+      report: ${{ steps.compare.outputs.report }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '25.0.5+100000002.0.LTS'
+          verify-signature: true
+      - name: Compare the published specs with the pinned ones
+        id: compare
+        run: |
+          ./gradlew --no-daemon --warning-mode fail :api-specs:compareLiveSpecs \
+            "-PoutputFile=$GITHUB_OUTPUT" "-PsummaryFile=$GITHUB_STEP_SUMMARY"
+
+  drift:
+    name: Message of the comparison
+    needs: compare
+    if: ${{ always() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Read the configuration of the workflow
+        run: |
+          yq '.jobs.notify.steps[] | select(.id == "post") | .with.config' \
+            .github/workflows/spec-drift.yml >config.json
+      - name: Build the message
+        id: post
+        uses: permitio/actions/slack-notify@6b18f2be28883bd66ee2efdf44cdf98fa789cc4d # v1.0.0
+        with:
+          message: checks
+          needs: ${{ toJSON(needs) }}
+          config-file: config.json
+          dry-run: true
+      - name: Show the message
+        if: ${{ always() }}
+        env:
+          OUTCOME: ${{ steps.post.outputs.outcome }}
+          PAYLOAD: ${{ steps.post.outputs.payload }}
+        run: |
+          echo "outcome=$OUTCOME"
+          jq . <<<"$PAYLOAD"
+
+  sweep:
+    name: Result of a sweep, made up
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      exit-code: ${{ steps.sweep.outputs.exit-code }}
+      mode: ${{ steps.sweep.outputs.mode }}
+      found: ${{ steps.sweep.outputs.found }}
+      deleted: ${{ steps.sweep.outputs.deleted }}
+      failed: ${{ steps.sweep.outputs.failed }}
+    steps:
+      - id: sweep
+        run: printf '%s\n' exit-code=0 mode=list found=2 deleted=0 failed=0 >>"$GITHUB_OUTPUT"
+
+  others:
+    name: Messages of the sweep, CI and the security scan
+    needs: sweep
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Read the configurations of the workflows
+        run: |
+          config='select(.id == "post") | .with.config'
+          yq ".jobs.notify.steps[] | $config" .github/workflows/scratch-env-sweep.yml >sweep.json
+          yq ".jobs.alert.steps[] | $config" .github/workflows/tests.yml >ci.json
+          yq ".jobs.notify.steps[] | $config" .github/workflows/security.yml >security.json
+          mkdir "$RUNNER_TEMP/osv" "$RUNNER_TEMP/audit"
+          cp .github/scripts/testdata/audit/osv-alert.json "$RUNNER_TEMP/osv/osv.json"
+          cp .github/scripts/testdata/audit/alert.json "$RUNNER_TEMP/audit/audit.json"
+      - name: Build the message of the sweep
+        id: sweep
+        uses: permitio/actions/slack-notify@6b18f2be28883bd66ee2efdf44cdf98fa789cc4d # v1.0.0
+        with:
+          message: sweep
+          needs: ${{ toJSON(needs) }}
+          config-file: sweep.json
+          dry-run: true
+      - name: Build the message of CI
+        id: ci
+        uses: permitio/actions/slack-notify@6b18f2be28883bd66ee2efdf44cdf98fa789cc4d # v1.0.0
+        with:
+          message: checks
+          needs: '{"ci": {"result": "failure", "outputs": {}}}'
+          config-file: ci.json
+          dry-run: true
+      - name: Build the message of the security scan
+        id: security
+        uses: permitio/actions/slack-notify@6b18f2be28883bd66ee2efdf44cdf98fa789cc4d # v1.0.0
+        with:
+          message: security-scan
+          needs: >-
+            {"osv": {"result": "success", "outputs": {}},
+            "audit": {"result": "success", "outputs": {}},
+            "gitleaks": {"result": "success", "outputs": {"findings": "0"}}}
+          steps: >-
+            {"osv": {"outcome": "success", "conclusion": "success", "outputs": {}},
+            "download": {"outcome": "success", "conclusion": "success", "outputs": {}},
+            "queue": {"outcome": "success", "conclusion": "success",
+            "outputs": {"open": "2", "oldest_days": "3"}}}
+          config-file: security.json
+          dry-run: true
+      - name: Show the messages
+        if: ${{ always() }}
+        env:
+          SWEEP: ${{ steps.sweep.outputs.payload }}
+          CI_ALERT: ${{ steps.ci.outputs.payload }}
+          SECURITY: ${{ steps.security.outputs.payload }}
+        run: |
+          jq . <<<"$SWEEP"
+          jq . <<<"$CI_ALERT"
+          jq . <<<"$SECURITY"
