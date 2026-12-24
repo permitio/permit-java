@@ -10,9 +10,15 @@ function release(tag = '1.2.3') {
     [SECRET_NAME]: WEBHOOK,
     GITHUB_EVENT_NAME: 'release',
     GITHUB_REF_NAME: tag,
+    VALIDATE_RESULT: 'success',
     BUILD_RESULT: 'success',
+    SIGN_RESULT: 'success',
+    TEST_SIGNED_RESULT: 'success',
+    CHECK_APPROVAL_RESULT: 'success',
     PUBLISH_RESULT: 'success',
     VERIFY_RESULT: 'success',
+    GITHUB_PACKAGES_RESULT: 'success',
+    ARTIFACT_ID: 'permit-sdk-java',
     RELEASE_TAG: tag,
     RELEASE_NAME: 'Release notes',
     RELEASE_URL: `https://github.com/${RUNNER_ENV.GITHUB_REPOSITORY}/releases/tag/${tag}`,
@@ -20,8 +26,8 @@ function release(tag = '1.2.3') {
   };
 }
 
-for (const tag of ['1.2.3', '1.2.3-rc.1', '1.2.3-beta']) {
-  test(`a verified ${tag} links to Maven Central and GitHub`, async () => {
+for (const tag of ['1.2.3', '1.2.3-rc.1']) {
+  test(`a verified ${tag} links to maven.permit.io and GitHub`, async () => {
     const env = release(tag);
     const { io, recorded } = recordingIo(env);
     assert.equal(await main(io), 0);
@@ -35,7 +41,9 @@ for (const tag of ['1.2.3', '1.2.3-rc.1', '1.2.3-beta']) {
     const text = JSON.stringify(payload.blocks);
     assert.ok(text.includes(env.RELEASE_URL));
     assert.ok(
-      text.includes(`https://central.sonatype.com/artifact/io.permit/permit-sdk-java/${tag}`),
+      text.includes(
+        `https://maven.permit.io/io/permit/permit-sdk-java/${tag}/permit-sdk-java-${tag}.pom`,
+      ),
     );
     assert.equal(text.includes('Pre-release'), tag.includes('-'));
   });
@@ -61,18 +69,36 @@ for (const { name, variable } of RELEASE_JOBS) {
   }
 }
 
+test('a failed copy to GitHub Packages is reported without failing the release', () => {
+  const message = buildReleasePayload({ ...release(), GITHUB_PACKAGES_RESULT: 'failure' });
+  assert.match(message.text, /is available on maven\.permit\.io/u);
+  assert.match(JSON.stringify(message.blocks), /Copy to GitHub Packages failed/u);
+});
+
+test('a release that failed its first check has no artifact name', () => {
+  const message = buildReleasePayload({
+    ...release(),
+    VALIDATE_RESULT: 'failure',
+    ARTIFACT_ID: '',
+    PUBLISH_RESULT: 'skipped',
+  });
+  assert.match(message.text, /Release failed for the Java SDK 1\.2\.3/u);
+});
+
 test('malformed tags and mismatched release metadata cannot generate a package link', () => {
   for (const env of [
     release('v1.0.0'),
     release('1.2'),
     release('1.02.3'),
     release('1.0.0-rc.03'),
+    release('1.0.0-beta'),
     release('1.2.3|unsafe'),
     { ...release(), RELEASE_PRERELEASE: 'true' },
     { ...release('1.2.3-rc.1'), RELEASE_PRERELEASE: 'false' },
     { ...release(), RELEASE_URL: 'https://example.invalid' },
     { ...release(), VERIFY_RESULT: 'unknown' },
     { ...release(), BUILD_RESULT: '' },
+    { ...release(), ARTIFACT_ID: '../other' },
   ]) {
     assert.throws(() => buildReleasePayload(env), InputError);
   }

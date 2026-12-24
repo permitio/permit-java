@@ -59,7 +59,6 @@ class ExamplesTest {
                 new PermitConfig.Builder("sample-only")
                         .withApiUrl(baseUrl)
                         .withPdpAddress(baseUrl)
-                        .withOpaAddress(baseUrl)
                         .withContext(context)
                         .withDebugMode(debug)
                         .build();
@@ -195,6 +194,7 @@ class ExamplesTest {
     }
 
     @Test
+    @SuppressWarnings("deprecation") // getErrorObject stays covered until 3.0 removes it.
     void diagnosticLogsOmitCredentialsAndResponseBodies() throws Exception {
         status = 403;
         response = "{\"message\":\"private-reason\"}";

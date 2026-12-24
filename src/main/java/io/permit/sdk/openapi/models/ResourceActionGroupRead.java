@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.UUID;
 import javax.annotation.Generated;
 import com.google.gson.annotations.Expose;
+import com.google.gson.annotations.JsonAdapter;
 import com.google.gson.annotations.SerializedName;
 
 
@@ -75,6 +76,7 @@ public class ResourceActionGroupRead {
      */
     @SerializedName("id")
     @Expose
+    @JsonAdapter(UuidAdapter.class)
     public UUID id;
     /**
      * Organization Id
@@ -85,6 +87,7 @@ public class ResourceActionGroupRead {
      */
     @SerializedName("organization_id")
     @Expose
+    @JsonAdapter(UuidAdapter.class)
     public UUID organizationId;
     /**
      * Project Id
@@ -95,6 +98,7 @@ public class ResourceActionGroupRead {
      */
     @SerializedName("project_id")
     @Expose
+    @JsonAdapter(UuidAdapter.class)
     public UUID projectId;
     /**
      * Environment Id
@@ -105,6 +109,7 @@ public class ResourceActionGroupRead {
      */
     @SerializedName("environment_id")
     @Expose
+    @JsonAdapter(UuidAdapter.class)
     public UUID environmentId;
     /**
      * Resource Id
@@ -115,6 +120,7 @@ public class ResourceActionGroupRead {
      */
     @SerializedName("resource_id")
     @Expose
+    @JsonAdapter(UuidAdapter.class)
     public UUID resourceId;
     /**
      * Created At

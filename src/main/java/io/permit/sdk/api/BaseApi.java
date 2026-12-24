@@ -24,6 +24,11 @@ public abstract class BaseApi {
     protected final Logger logger;
     protected final Headers headers;
 
+    /**
+     * @deprecated Removed in 3.0. Use the API clients of {@link ApiClient}. They are not made for
+     *     extension.
+     */
+    @Deprecated
     protected BaseApi(OkHttpClient client, PermitConfig config, Logger logger) {
         this.client = client;
         this.config = config;
@@ -105,6 +110,7 @@ public abstract class BaseApi {
         return builder.headers(this.headers).build();
     }
 
+    @SuppressWarnings("deprecation") // Changing the context is deprecated for callers only.
     private void setContextFromApiKey() throws IOException, PermitContextError {
         String url = buildUrl("/v2/api-key/scope");
         Request request = buildRequest(new Request.Builder().url(url).get());

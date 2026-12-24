@@ -145,7 +145,10 @@ public class Enforcer implements IEnforcerApi {
      * Constructs a new instance of the {@code Enforcer} class with the specified configuration.
      *
      * @param config The Permit SDK configuration.
+     * @deprecated Removed in 3.0. Use {@link io.permit.sdk.Permit}, which has the same checks, and
+     *     pass the context of {@link #contextStore} to each check.
      */
+    @Deprecated
     public Enforcer(PermitConfig config) {
         this.config = config;
         this.client =
@@ -395,6 +398,12 @@ public class Enforcer implements IEnforcerApi {
         return result;
     }
 
+    /**
+     * Asks OPA directly for the permissions of a user, without the PDP API.
+     *
+     * @deprecated Removed in 3.0. Use {@link #getUserPermissions}, which asks the PDP.
+     */
+    @Deprecated
     @Override
     public UserPermissions getUserPermissionsFromOPA(GetUserPermissionsQuery input)
             throws IOException, PermitApiError {

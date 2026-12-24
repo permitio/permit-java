@@ -25,6 +25,7 @@ import java.util.stream.Collectors;
  * objects the test will fail. eventually we want to create an environment programmatically and then
  * extract the api key and start the test.
  */
+@SuppressWarnings("deprecation") // Covers methods that 3.0 removes.
 public class RolesApiE2ETest extends PermitE2ETestBase {
     private static final String DOCUMENT_KEY = "document";
     private static final String ADMIN_KEY = "testadmin";

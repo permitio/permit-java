@@ -18,6 +18,7 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.stream.Collectors;
 
+@SuppressWarnings("deprecation") // Covers methods that 3.0 removes.
 public class GroupsApiE2ETest extends PermitE2ETestBase {
     private static final String TEAM_KEY = "teams";
     private static final String MARKETING_KEY = "marketing";

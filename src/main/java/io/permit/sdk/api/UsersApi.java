@@ -72,7 +72,10 @@ public class UsersApi extends BaseApi implements IUsersApi {
      *
      * @param client The OkHttpClient instance to be used for making HTTP requests.
      * @param config The PermitConfig instance that contains the SDK configuration.
+     * @deprecated Removed in 3.0. Use {@link ApiClient#users}, which {@link
+     *     io.permit.sdk.Permit#api} holds.
      */
+    @Deprecated
     public UsersApi(OkHttpClient client, PermitConfig config) {
         super(client, config, LoggerFactory.getLogger(UsersApi.class));
     }

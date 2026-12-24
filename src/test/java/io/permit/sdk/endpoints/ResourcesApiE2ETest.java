@@ -19,6 +19,7 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.stream.Collectors;
 
+@SuppressWarnings("deprecation") // Covers methods that 3.0 removes.
 public class ResourcesApiE2ETest extends PermitE2ETestBase {
     private static final String DOCUMENT_KEY = "document";
     private static final String FOLDER_KEY = "folder";

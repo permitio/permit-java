@@ -1,0 +1,15 @@
+plugins { id 'java' }
+
+def option = { name -> providers.gradleProperty(name).get() }
+
+dependencies { implementation "io.permit:${option('artifact')}:${option('sdkVersion')}" }
+
+tasks.named('compileJava') { options.release = option('java').toInteger() }
+
+tasks.register('classpath') {
+    def runtime = sourceSets.main.runtimeClasspath
+    def output = layout.projectDirectory.file('classpath.txt')
+    inputs.files(runtime)
+    outputs.file(output)
+    doLast { output.asFile.text = runtime.asPath }
+}

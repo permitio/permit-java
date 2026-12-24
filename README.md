@@ -4,24 +4,47 @@ Use the Java SDK to check whether a user can perform an action on a resource. Th
 asks your Permit policy decision point (PDP) for each authorization decision. It can also
 sync users, assign roles and manage resources through the Permit API.
 
-[Maven Central][central] · [Examples](#run-the-examples) · [Javadoc][javadoc] ·
+[Install](#install) · [Examples](#run-the-examples) · [Javadoc][javadoc] ·
 [Changelog](CHANGELOG.md) · [Upgrading](MIGRATION.md)
 
 ## Install
 
-The examples use the published `io.permit:permit-sdk-java:2.2.5` artifact. Choose the
-dependency declaration for your build tool. Use Maven Central as your repository.
+> **Version 2.3.0 is not released yet.** The current version is 2.2.5. Use
+> `io.permit:permit-sdk-java:2.2.5` from
+> [Maven Central](https://central.sonatype.com/artifact/io.permit/permit-sdk-java/2.2.5), without
+> the `permit` repository. The rest of this section describes 2.3.0.
+
+The SDK is published to Permit's own Maven repository at `https://maven.permit.io`. Version
+2.3.0 and later are only available there, not on Maven Central. The dependencies of the SDK
+still come from Maven Central, so keep both repositories.
 
 ### Maven
 
-Add this dependency to `pom.xml`.
+Add the repository and the dependency to `pom.xml`.
 
 ```xml
-<dependency>
-  <groupId>io.permit</groupId>
-  <artifactId>permit-sdk-java</artifactId>
-  <version>2.2.5</version>
-</dependency>
+<repositories>
+  <!-- Maven asks in this order, so keep Maven Central first. -->
+  <repository>
+    <id>central</id>
+    <url>https://repo.maven.apache.org/maven2</url>
+    <snapshots>
+      <enabled>false</enabled>
+    </snapshots>
+  </repository>
+  <repository>
+    <id>permit</id>
+    <url>https://maven.permit.io</url>
+  </repository>
+</repositories>
+
+<dependencies>
+  <dependency>
+    <groupId>io.permit</groupId>
+    <artifactId>permit-sdk-java</artifactId>
+    <version>2.3.0</version>
+  </dependency>
+</dependencies>
 ```
 
 ### Gradle
@@ -29,18 +52,50 @@ Add this dependency to `pom.xml`.
 In `build.gradle` with the Groovy DSL, use
 
 ```groovy
+repositories {
+    mavenCentral()
+    maven {
+        url = uri('https://maven.permit.io')
+        content { includeGroup('io.permit') }
+    }
+}
+
 dependencies {
-    implementation 'io.permit:permit-sdk-java:2.2.5'
+    implementation 'io.permit:permit-sdk-java:2.3.0'
 }
 ```
 
 In `build.gradle.kts` with the Kotlin DSL, use
 
 ```kotlin
+repositories {
+    mavenCentral()
+    maven {
+        url = uri("https://maven.permit.io")
+        content { includeGroup("io.permit") }
+    }
+}
+
 dependencies {
-    implementation("io.permit:permit-sdk-java:2.2.5")
+    implementation("io.permit:permit-sdk-java:2.3.0")
 }
 ```
+
+If `settings.gradle` declares the repositories in `dependencyResolutionManagement`, add the
+`maven` block there instead. A company proxy such as Artifactory or Nexus needs
+`https://maven.permit.io` as a remote repository.
+
+The SDK uses OkHttp 4.12. If your application uses OkHttp 5, declare both
+`com.squareup.okhttp3:okhttp` and `com.squareup.okhttp3:okhttp-jvm` with the same 5.x version.
+With `okhttp-jvm` alone, the classpath has the classes of both versions.
+
+Spring Boot 2.7 to 3.2 manage an older OkHttp. To get the certificate fix of OkHttp 4.12.1 there,
+set the `okhttp.version` property to `4.12.1`. This also updates Okio.
+
+The SDK logs through SLF4J 1.7 or 2 and does not bring a provider such as Logback. In Maven, if
+your application uses Logback 1.3 or later, or another SLF4J 2 provider, declare
+`org.slf4j:slf4j-api` 2.x in your POM. Otherwise Maven can select version 1.7 from the SDK, and
+no logs appear. Spring Boot 3 already manages this version.
 
 ## Check a permission
 
@@ -139,15 +194,15 @@ The default tests use local fixtures. They require no API key or running PDP.
 ./gradlew javadoc
 ```
 
-Open `build/docs/javadoc/index.html` for the current checkout. For version 2.2.5,
-start with [Permit][permit] for authorization methods and [PermitConfig][config] for
-client settings. See the [complete Javadoc][javadoc] for additional APIs.
+Open `build/docs/javadoc/index.html` for the current checkout. Each release also has a
+`-javadoc.jar` that IDEs can download. For version 2.2.5, which is online, start with
+[Permit][permit] for authorization methods and [PermitConfig][config] for client settings.
+See the [complete Javadoc][javadoc] for additional APIs.
 
 For setup, formatting and OpenAPI generation, see [Contributing](CONTRIBUTING.md).
 Read the [Permit documentation][docs], [report a bug][issues] or
 [report a security issue privately](SECURITY.md). Licensed under [Apache 2.0](LICENSE).
 
-[central]: https://central.sonatype.com/artifact/io.permit/permit-sdk-java/2.2.5
 [dashboard]: https://app.permit.io/
 [docs]: https://docs.permit.io/
 [issues]: https://github.com/permitio/permit-java/issues

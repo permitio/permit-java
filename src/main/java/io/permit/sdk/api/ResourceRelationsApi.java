@@ -50,7 +50,10 @@ public class ResourceRelationsApi extends BaseApi implements IResourceRelationsA
      *
      * @param client The {@link OkHttpClient} instance used to send HTTP requests.
      * @param config The {@link PermitConfig} instance containing the SDK configuration.
+     * @deprecated Removed in 3.0. Use {@link ApiClient#resourceRelations}, which {@link
+     *     io.permit.sdk.Permit#api} holds.
      */
+    @Deprecated
     public ResourceRelationsApi(OkHttpClient client, PermitConfig config) {
         super(client, config, LoggerFactory.getLogger(ResourceRelationsApi.class));
     }
@@ -103,7 +106,12 @@ public class ResourceRelationsApi extends BaseApi implements IResourceRelationsA
 
         try (Response response = client.newCall(request).execute()) {
             String responseString = processResponseBody(response);
-            return (new Gson()).fromJson(responseString, RelationRead[].class);
+            PaginatedResultRelationRead result =
+                    (new Gson()).fromJson(responseString, PaginatedResultRelationRead.class);
+            if (result == null || result.data == null) {
+                throw new IOException("The list of resource relations has no data");
+            }
+            return result.data.toArray(new RelationRead[0]);
         }
     }
 

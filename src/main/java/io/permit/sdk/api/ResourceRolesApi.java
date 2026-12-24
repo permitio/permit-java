@@ -72,7 +72,10 @@ public class ResourceRolesApi extends BaseApi implements IResourceRolesApi {
      *
      * @param client The OkHttpClient instance used for making HTTP requests.
      * @param config The PermitConfig instance containing the SDK configuration.
+     * @deprecated Removed in 3.0. Use {@link ApiClient#resourceRoles}, which {@link
+     *     io.permit.sdk.Permit#api} holds.
      */
+    @Deprecated
     public ResourceRolesApi(OkHttpClient client, PermitConfig config) {
         super(client, config, LoggerFactory.getLogger(ResourceRolesApi.class));
     }
@@ -405,7 +408,7 @@ public class ResourceRolesApi extends BaseApi implements IResourceRolesApi {
                         resourceKey, String.format("/%s/implicit_grants/conditions", roleKey));
         RequestBody jsonBody = getJsonRequestBody(conditions);
 
-        Request request = buildRequest(new Request.Builder().url(url).post(jsonBody));
+        Request request = buildRequest(new Request.Builder().url(url).put(jsonBody));
 
         return this.callApiAndParseJson(request, DerivedRoleSettings.class);
     }

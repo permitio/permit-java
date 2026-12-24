@@ -52,7 +52,10 @@ public class ResourceInstancesApi extends BaseApi implements IResourceInstancesA
      *
      * @param client The OkHttpClient instance to be used for making HTTP requests.
      * @param config The PermitConfig instance that contains the SDK configuration.
+     * @deprecated Removed in 3.0. Use {@link ApiClient#resourceInstances}, which {@link
+     *     io.permit.sdk.Permit#api} holds.
      */
+    @Deprecated
     public ResourceInstancesApi(OkHttpClient client, PermitConfig config) {
         super(client, config, LoggerFactory.getLogger(ResourceInstancesApi.class));
     }

@@ -11,6 +11,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.io.IOException;
+import java.time.Duration;
+import java.util.concurrent.TimeUnit;
 
 interface IDeprecatedApis {
     UserRead getUser(String userKey) throws IOException, PermitApiError, PermitContextError;
@@ -51,6 +53,7 @@ interface IDeprecatedApis {
  */
 public class ApiClient implements IDeprecatedApis {
     static final Logger logger = LoggerFactory.getLogger(ApiClient.class);
+    private static final int PDP_DEFAULT_FACTS_WAIT_SECONDS = 10;
     private final OkHttpClient client;
     private final PermitConfig config;
 
@@ -125,12 +128,20 @@ public class ApiClient implements IDeprecatedApis {
      * Constructs a new instance of the {@code ApiClient} class with the specified configuration.
      *
      * @param config The Permit SDK configuration.
+     * @deprecated Removed in 3.0. Use {@link io.permit.sdk.Permit#api}.
      */
+    @Deprecated
     public ApiClient(PermitConfig config) {
+        this(config, Duration.ofSeconds(10));
+    }
+
+    @SuppressWarnings("deprecation") // The constructors are deprecated for callers only.
+    ApiClient(PermitConfig config, Duration baseTimeout) {
         this.config = config;
         this.client =
                 new OkHttpClient.Builder()
                         .followRedirects(false)
+                        .readTimeout(readTimeoutMillis(config, baseTimeout), TimeUnit.MILLISECONDS)
                         .addInterceptor(new HttpLoggingInterceptor(logger, config))
                         .build();
 
@@ -154,11 +165,21 @@ public class ApiClient implements IDeprecatedApis {
         this.groups = new GroupsApi(this.client, this.config);
     }
 
+    /** Adds the time that the PDP may hold a proxied facts request before it replies. */
+    private static long readTimeoutMillis(PermitConfig config, Duration baseTimeout) {
+        if (!Boolean.TRUE.equals(config.isProxyFactsViaPdp())) {
+            return baseTimeout.toMillis();
+        }
+        Integer configured = config.getFactsSyncTimeout();
+        int waitSeconds = configured == null ? PDP_DEFAULT_FACTS_WAIT_SECONDS : configured;
+        long total = baseTimeout.toMillis() + TimeUnit.SECONDS.toMillis(Math.max(0, waitSeconds));
+        return Math.min(total, Integer.MAX_VALUE); // OkHttp's limit
+    }
+
     /**
      * Gets a user by its key
      *
-     * @deprecated replaced with permit.api.users.get()
-     * @see io.permit.sdk.api.UsersApi#get(String)
+     * @deprecated Removed in 3.0. Use {@link UsersApi#get(String)}.
      */
     @Deprecated
     @Override
@@ -169,8 +190,7 @@ public class ApiClient implements IDeprecatedApis {
     /**
      * Gets a role by its key
      *
-     * @deprecated replaced with permit.api.users.get()
-     * @see io.permit.sdk.api.RolesApi#get(String)
+     * @deprecated Removed in 3.0. Use {@link RolesApi#get(String)}.
      */
     @Deprecated
     @Override
@@ -179,10 +199,9 @@ public class ApiClient implements IDeprecatedApis {
     }
 
     /**
-     * Gets a role by its key
+     * Gets a tenant by its key
      *
-     * @deprecated replaced with permit.api.users.get()
-     * @see io.permit.sdk.api.TenantsApi#get(String)
+     * @deprecated Removed in 3.0. Use {@link TenantsApi#get(String)}.
      */
     @Deprecated
     @Override
@@ -194,8 +213,7 @@ public class ApiClient implements IDeprecatedApis {
     /**
      * Gets the roles assigned to a user in a specific tenant
      *
-     * @deprecated replaced with permit.api.users.getAssignedRoles()
-     * @see io.permit.sdk.api.UsersApi#getAssignedRoles(String, String, int, int)
+     * @deprecated Removed in 3.0. Use {@link UsersApi#getAssignedRoles(String, String, int, int)}.
      */
     @Deprecated
     @Override
@@ -207,8 +225,7 @@ public class ApiClient implements IDeprecatedApis {
     /**
      * Gets the roles assigned to a user in all tenants
      *
-     * @deprecated replaced with permit.api.users.getAssignedRoles()
-     * @see io.permit.sdk.api.UsersApi#getAssignedRoles(String, String, int, int)
+     * @deprecated Removed in 3.0. Use {@link UsersApi#getAssignedRoles(String, int, int)}.
      */
     @Deprecated
     @Override
@@ -222,8 +239,7 @@ public class ApiClient implements IDeprecatedApis {
      * updates the user in place. The user is identified by its key (a customer-side unique id that
      * identifies the user).
      *
-     * @deprecated replaced with permit.api.users.get()
-     * @see io.permit.sdk.api.UsersApi#sync(UserCreate)
+     * @deprecated Removed in 3.0. Use {@link UsersApi#sync(UserCreate)}.
      */
     @Deprecated
     @Override
@@ -236,8 +252,7 @@ public class ApiClient implements IDeprecatedApis {
      * Deletes a user from the permission system (this will delete the user from all tenants at
      * once).
      *
-     * @deprecated replaced with permit.api.users.delete()
-     * @see io.permit.sdk.api.UsersApi#delete(String)
+     * @deprecated Removed in 3.0. Use {@link UsersApi#delete(String)}.
      */
     @Deprecated
     @Override
@@ -249,8 +264,7 @@ public class ApiClient implements IDeprecatedApis {
      * Creates a new tenant.
      *
      * @throws PermitApiError If the Permit API returns a response with an error status code.
-     * @deprecated replaced with permit.api.tenants.create()
-     * @see io.permit.sdk.api.TenantsApi#create(TenantCreate)
+     * @deprecated Removed in 3.0. Use {@link TenantsApi#create(TenantCreate)}.
      */
     @Deprecated
     @Override
@@ -262,8 +276,7 @@ public class ApiClient implements IDeprecatedApis {
     /**
      * Updates a tenant.
      *
-     * @deprecated replaced with permit.api.tenants.update()
-     * @see io.permit.sdk.api.TenantsApi#update(String, TenantUpdate)
+     * @deprecated Removed in 3.0. Use {@link TenantsApi#update(String, TenantUpdate)}.
      */
     @Deprecated
     @Override
@@ -276,8 +289,7 @@ public class ApiClient implements IDeprecatedApis {
      * Deletes a tenant from the system. All roles assigned to users in that tenants will be
      * unassigned as a result.
      *
-     * @deprecated replaced with permit.api.tenants.delete()
-     * @see io.permit.sdk.api.TenantsApi#delete(String)
+     * @deprecated Removed in 3.0. Use {@link TenantsApi#delete(String)}.
      */
     @Deprecated
     @Override
@@ -289,8 +301,7 @@ public class ApiClient implements IDeprecatedApis {
     /**
      * assigns a role to user in tenant, if not already assigned.
      *
-     * @deprecated replaced with permit.api.users.assignRole()
-     * @see io.permit.sdk.api.UsersApi#assignRole(String, String, String)
+     * @deprecated Removed in 3.0. Use {@link UsersApi#assignRole(String, String, String)}.
      */
     @Deprecated
     @Override
@@ -302,8 +313,7 @@ public class ApiClient implements IDeprecatedApis {
     /**
      * unassigns a role to user in tenant, if assigned.
      *
-     * @deprecated replaced with permit.api.users.unassignRole()
-     * @see io.permit.sdk.api.UsersApi#unassignRole(String, String, String)
+     * @deprecated Removed in 3.0. Use {@link UsersApi#unassignRole(String, String, String)}.
      */
     @Deprecated
     @Override

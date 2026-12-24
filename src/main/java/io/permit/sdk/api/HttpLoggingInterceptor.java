@@ -11,10 +11,16 @@ import org.slf4j.Logger;
 
 import java.io.IOException;
 
+/** Logs the method and status of each request in debug mode. */
 public class HttpLoggingInterceptor implements Interceptor {
     private final Logger logger;
     private final PermitConfig config;
 
+    /**
+     * @deprecated Removed in 3.0. Use {@link io.permit.sdk.PermitConfig.Builder#withDebugMode} to
+     *     log requests.
+     */
+    @Deprecated
     public HttpLoggingInterceptor(Logger logger, PermitConfig config) {
         this.logger = logger;
         this.config = config;

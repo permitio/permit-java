@@ -29,6 +29,15 @@ declare or catch the exception in addition to `IOException`.
 A completed check can return `false` for a denied request. A failed request can throw.
 Keep the operation protected in either case. Log only sanitized diagnostic information.
 
+## JAVA-2-02 · Add the Permit repository
+
+**Version 2.3.0 is not released yet.** Until then, use 2.2.5 from Maven Central.
+
+Version 2.3.0 and later are published to `https://maven.permit.io` instead of Maven Central.
+Add that repository to the build as shown in the [install instructions](README.md#install)
+before changing the version. Keep Maven Central for the dependencies of the SDK. If builds
+use a repository proxy, ask its administrator to add `https://maven.permit.io` as a remote.
+
 ## Verify the upgrade
 
 Build and run the consuming application's tests. Exercise a permitted identity, a denied

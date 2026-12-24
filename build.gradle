@@ -5,7 +5,7 @@ plugins {
 }
 
 group = 'io.permit'
-version = providers.gradleProperty('releaseVersion').getOrElse('2.2.5-local')
+version = providers.gradleProperty('releaseVersion').getOrElse('2.3.0-local')
 
 java {
     sourceCompatibility = JavaVersion.VERSION_1_8
@@ -32,6 +32,11 @@ configurations {
         canBeConsumed = false
         canBeResolved = true
     }
+    oldDependencies {
+        transitive = false
+        canBeConsumed = false
+        canBeResolved = true
+    }
 }
 
 dependencyLocking {
@@ -40,24 +45,27 @@ dependencyLocking {
 }
 
 dependencies {
-    // Public SDK signatures expose OkHttp, Gson and SLF4J types.
-    api 'com.squareup.okhttp3:okhttp-jvm:5.5.1'
+    // OkHttp 5 needs a newer Kotlin than Spring Boot 2.7 and 3.0 manage, so 2.x stays on 4.x.
+    // It is a runtime dependency, as in 2.2.5, so Kotlin compilers do not read its metadata.
+    implementation 'com.squareup.okhttp3:okhttp:4.12.1'
+    // Public SDK signatures expose Gson and SLF4J types.
     api 'com.google.code.gson:gson:2.15.0'
-    api 'org.slf4j:slf4j-api:2.0.20'
+    // SLF4J 2 ignores the 1.7 providers of older applications, which would lose all their logs.
+    api 'org.slf4j:slf4j-api:1.7.36'
     compileOnly 'org.jetbrains:annotations:26.1.0'
 
     constraints {
         api 'org.jetbrains:annotations:26.1.0'
-        api 'org.jetbrains.kotlin:kotlin-stdlib:2.5.0'
-        api 'com.squareup.okio:okio:3.18.2'
-        api 'com.squareup.okio:okio-jvm:3.18.2'
         api 'com.google.errorprone:error_prone_annotations:2.54.0'
         api 'org.jspecify:jspecify:1.0.1'
     }
 
     testImplementation 'org.junit.jupiter:junit-jupiter:6.1.3'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher:6.1.3'
-    testRuntimeOnly 'org.slf4j:slf4j-simple:2.0.20'
+    testRuntimeOnly 'org.slf4j:slf4j-simple:1.7.36'
+    // Spring Boot 2.7 manages this Kotlin, and 2.2.5 used this Gson. Applications still pin both.
+    oldDependencies 'com.google.code.gson:gson:2.9.0'
+    oldDependencies 'org.jetbrains.kotlin:kotlin-stdlib:1.6.21'
     formatter 'com.google.googlejavaformat:google-java-format:2.0.0:all-deps@jar'
 }
 
@@ -95,6 +103,10 @@ def handwritten = files(sourceSets.main.allJava, sourceSets.examples.allJava, so
 tasks.named('test') {
     useJUnitPlatform { excludeTags 'integration' }
     exclude '**/*E2ETest*.class'
+    def oldDependencies = configurations.oldDependencies
+    inputs.files(oldDependencies)
+    jvmArgumentProviders.add(
+        { ["-DoldDependencies=${oldDependencies.asPath}"] } as CommandLineArgumentProvider)
 }
 
 tasks.register('integrationTest', Test) {
@@ -120,7 +132,7 @@ tasks.named('jacocoTestReport') {
 }
 
 tasks.named('check') {
-    dependsOn 'formatCheck', 'jacocoTestReport'
+    dependsOn 'formatCheck', 'jacocoTestReport', 'checkPublication'
 }
 
 tasks.named('javadoc') {
@@ -184,6 +196,36 @@ publishing {
         maven {
             name = 'staging'
             url = layout.buildDirectory.dir('staging')
+        }
+    }
+}
+
+tasks.register('checkPublication') {
+    description = 'Check that the published dependencies suit the applications that use 2.x.'
+    def pomFile = tasks.named('generatePomFileForSdkPublication').map { it.destination }
+    def moduleFile = tasks.named('generateMetadataFileForSdkPublication')
+        .map { it.outputFile.get().asFile }
+    inputs.files(pomFile, moduleFile)
+    doLast {
+        def pom = new groovy.xml.XmlSlurper().parse(pomFile.get())
+        def managed = pom.dependencyManagement.dependencies.dependency.collect { it.groupId.text() }
+        def okhttp = pom.dependencies.dependency.findAll { it.groupId == 'com.squareup.okhttp3' }
+        def variants = new groovy.json.JsonSlurper().parse(moduleFile.get()).variants
+        managed += variants.collectMany { it.dependencyConstraints ?: [] }*.group
+        def compile = variants.find { it.name == 'apiElements' }.dependencies*.group
+        def problems = managed.findAll { it in ['org.jetbrains.kotlin', 'com.squareup.okio'] }
+            .collect { "constrains $it" }
+        if (okhttp*.scope*.text() != ['runtime'] || 'com.squareup.okhttp3' in compile) {
+            problems << 'does not have OkHttp as a runtime dependency only'
+        }
+        def slf4j = pom.dependencies.dependency.findAll { it.artifactId == 'slf4j-api' }
+        def slf4jVersions = slf4j*.version*.text() + variants.collectMany { it.dependencies ?: [] }
+            .findAll { it.module == 'slf4j-api' }*.version*.requires
+        if (!slf4jVersions || slf4jVersions.any { !it.startsWith('1.7.') }) {
+            problems << 'does not have SLF4J 1.7'
+        }
+        if (problems) {
+            throw new GradleException("The publication ${problems.unique().join(', ')}.")
         }
     }
 }
