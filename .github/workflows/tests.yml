@@ -68,10 +68,47 @@ jobs:
           SCAN_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
         run: bash .github/scripts/scan-commits.sh
 
+  live:
+    name: Live tests
+    # A run of a fork or Dependabot gets no secret. The CI job then fails and says what to do.
+    if: github.event_name != 'pull_request' ||
+      (github.event.pull_request.head.repo.full_name == github.repository &&
+      github.actor != 'dependabot[bot]')
+    uses: ./.github/workflows/live.yml # zizmor: ignore[self-repository]
+    with:
+      leg: pinned
+      pdp: permitio/pdp-v2:0.9.17@sha256:8ff1c2ce4d568ece7d9651d3909106b853ffb02d1a2f09d3c9e48fef76dbe848
+    secrets:
+      PERMITIO_SDK_CI_PROJECT_API_KEY: ${{ secrets.PERMITIO_SDK_CI_PROJECT_API_KEY }}
+
+  live-newest:
+    name: Live tests (newest PDP, advisory)
+    if: github.event_name != 'pull_request' ||
+      (github.event.pull_request.head.repo.full_name == github.repository &&
+      github.actor != 'dependabot[bot]')
+    uses: ./.github/workflows/live.yml # zizmor: ignore[self-repository]
+    with:
+      leg: newest
+      pdp: permitio/pdp-v2:latest
+    secrets:
+      PERMITIO_SDK_CI_PROJECT_API_KEY: ${{ secrets.PERMITIO_SDK_CI_PROJECT_API_KEY }}
+
+  live-cloud:
+    name: Live tests (cloud PDP, advisory)
+    if: github.event_name != 'pull_request' ||
+      (github.event.pull_request.head.repo.full_name == github.repository &&
+      github.actor != 'dependabot[bot]')
+    uses: ./.github/workflows/live.yml # zizmor: ignore[self-repository]
+    with:
+      leg: cloud
+      pdp: https://cloudpdp.api.permit.io
+    secrets:
+      PERMITIO_SDK_CI_PROJECT_API_KEY: ${{ secrets.PERMITIO_SDK_CI_PROJECT_API_KEY }}
+
   ci:
     name: CI
     if: always()
-    needs: [build, workflows, review, scan]
+    needs: [build, workflows, review, scan, live, live-newest, live-cloud]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions: {}
@@ -79,10 +116,26 @@ jobs:
       - name: Require each gate expected for this event
         env:
           RESULTS: ${{ toJSON(needs) }}
+          FORK: ${{ github.event_name == 'pull_request' &&
+            github.event.pull_request.head.repo.full_name != github.repository }}
         run: |
-          jq -e --arg event "$GITHUB_EVENT_NAME" 'length > 0 and all(to_entries[];
-            .value.result == (if .key == "review" and $event == "push"
-              then "skipped" else "success" end))' <<<"$RESULTS"
+          if jq -e '.live.result == "skipped"' <<<"$RESULTS" >/dev/null; then
+            advice="Push a commit to the branch after a review. An empty one will do."
+            if [[ $FORK == true ]]; then
+              advice="A maintainer moves the reviewed commits to a branch of this repository."
+            fi
+            echo "::error title=No live tests::This run gets no API key. $advice"
+          fi
+          for job in live-newest live-cloud; do
+            result=$(jq -r --arg job "$job" '.[$job].result' <<<"$RESULTS")
+            if [[ $result != success ]]; then
+              echo "::warning title=Advisory live tests::$job: $result. This does not block."
+            fi
+          done
+          jq -e --arg event "$GITHUB_EVENT_NAME" 'length > 0 and has("live") and
+            all(to_entries[] | select(.key | IN("live-newest", "live-cloud") | not);
+              .value.result == (if .key == "review" and $event == "push"
+                then "skipped" else "success" end))' <<<"$RESULTS"
 
   alert:
     name: Notify on failure on master
@@ -96,6 +149,11 @@ jobs:
         env:
           WEBHOOK: ${{ secrets.PERMITIO_RND_SLACK_WEBHOOK_URL }}
         run: |
+          if [[ -z $WEBHOOK && $GITHUB_REPOSITORY == "permitio/permit-java" ]]; then
+            echo "::error::No CI alert sent. PERMITIO_RND_SLACK_WEBHOOK_URL is unset."
+            exit 1
+          fi
+          # A fork has no such secret.
           if [[ -z $WEBHOOK ]]; then
             echo "::notice::No CI alert sent. PERMITIO_RND_SLACK_WEBHOOK_URL is unset."
             exit 0
