@@ -132,12 +132,7 @@ public class ConditionSetRulesApi extends BaseApi implements IConditionSetRulesA
      * @return The complete URL for condition set rules API.
      */
     private String getConditionSetRulesUrl(String url) {
-        return buildUrl(
-                String.format(
-                        "/v2/facts/%s/%s/set_rules%s",
-                        config.getContext().getProject(),
-                        config.getContext().getEnvironment(),
-                        url));
+        return buildUrl(String.format("/v2/facts/%s/set_rules%s", environmentPath(), url));
     }
 
     /**

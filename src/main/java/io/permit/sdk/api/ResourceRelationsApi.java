@@ -68,11 +68,8 @@ public class ResourceRelationsApi extends BaseApi implements IResourceRelationsA
     private String getResourceRelationsUrl(String resourceKey, String url) {
         return buildUrl(
                 String.format(
-                        "/v2/schema/%s/%s/resources/%s/relations%s",
-                        config.getContext().getProject(),
-                        config.getContext().getEnvironment(),
-                        resourceKey,
-                        url));
+                        "/v2/schema/%s/resources/%s/relations%s",
+                        environmentPath(), pathKey("resourceKey", resourceKey), url));
     }
 
     /**
@@ -162,7 +159,9 @@ public class ResourceRelationsApi extends BaseApi implements IResourceRelationsA
             throws IOException, PermitApiError, PermitContextError {
         ensureAccessLevel(ApiKeyLevel.ENVIRONMENT_LEVEL_API_KEY);
         ensureContext(ApiContextLevel.ENVIRONMENT);
-        String url = getResourceRelationsUrl(resourceKey, String.format("/%s", relationKey));
+        String url =
+                getResourceRelationsUrl(
+                        resourceKey, String.format("/%s", pathKey("relationKey", relationKey)));
         Request request = buildRequest(new Request.Builder().url(url).get());
 
         return this.callApiAndParseJson(request, RelationRead.class);
@@ -239,7 +238,9 @@ public class ResourceRelationsApi extends BaseApi implements IResourceRelationsA
             throws IOException, PermitApiError, PermitContextError {
         ensureAccessLevel(ApiKeyLevel.ENVIRONMENT_LEVEL_API_KEY);
         ensureContext(ApiContextLevel.ENVIRONMENT);
-        String url = getResourceRelationsUrl(resourceKey, String.format("/%s", relationKey));
+        String url =
+                getResourceRelationsUrl(
+                        resourceKey, String.format("/%s", pathKey("relationKey", relationKey)));
         Request request = buildRequest(new Request.Builder().url(url).delete());
 
         try (Response response = client.newCall(request).execute()) {

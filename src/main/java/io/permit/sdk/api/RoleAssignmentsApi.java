@@ -81,11 +81,7 @@ public class RoleAssignmentsApi extends BaseApi implements IRoleAssignmentsApi {
             return buildPdpUrl(String.format("/facts/role_assignments%s", url));
         } else {
             return buildUrl(
-                    String.format(
-                            "/v2/facts/%s/%s/role_assignments%s",
-                            config.getContext().getProject(),
-                            config.getContext().getEnvironment(),
-                            url));
+                    String.format("/v2/facts/%s/role_assignments%s", environmentPath(), url));
         }
     }
 

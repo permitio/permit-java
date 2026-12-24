@@ -66,12 +66,7 @@ public class ConditionSetsApi extends BaseApi implements IConditionSetsApi {
      * @return The complete URL for condition sets API.
      */
     private String getConditionSetsUrl(String url) {
-        return buildUrl(
-                String.format(
-                        "/v2/schema/%s/%s/condition_sets%s",
-                        config.getContext().getProject(),
-                        config.getContext().getEnvironment(),
-                        url));
+        return buildUrl(String.format("/v2/schema/%s/condition_sets%s", environmentPath(), url));
     }
 
     /**
@@ -152,7 +147,9 @@ public class ConditionSetsApi extends BaseApi implements IConditionSetsApi {
             throws IOException, PermitApiError, PermitContextError {
         ensureAccessLevel(ApiKeyLevel.ENVIRONMENT_LEVEL_API_KEY);
         ensureContext(ApiContextLevel.ENVIRONMENT);
-        String url = getConditionSetsUrl(String.format("/%s", conditionSetKey));
+        String url =
+                getConditionSetsUrl(
+                        String.format("/%s", pathKey("conditionSetKey", conditionSetKey)));
         Request request = buildRequest(new Request.Builder().url(url).get());
 
         return this.<ConditionSetRead>callApiAndParseJson(request, ConditionSetRead.class);
@@ -225,7 +222,9 @@ public class ConditionSetsApi extends BaseApi implements IConditionSetsApi {
             throws IOException, PermitApiError, PermitContextError {
         ensureAccessLevel(ApiKeyLevel.ENVIRONMENT_LEVEL_API_KEY);
         ensureContext(ApiContextLevel.ENVIRONMENT);
-        String url = getConditionSetsUrl(String.format("/%s", conditionSetKey));
+        String url =
+                getConditionSetsUrl(
+                        String.format("/%s", pathKey("conditionSetKey", conditionSetKey)));
         RequestBody jsonBody = getJsonRequestBody(conditionSetData);
 
         Request request = buildRequest(new Request.Builder().url(url).patch(jsonBody));
@@ -246,7 +245,9 @@ public class ConditionSetsApi extends BaseApi implements IConditionSetsApi {
             throws IOException, PermitApiError, PermitContextError {
         ensureAccessLevel(ApiKeyLevel.ENVIRONMENT_LEVEL_API_KEY);
         ensureContext(ApiContextLevel.ENVIRONMENT);
-        String url = getConditionSetsUrl(String.format("/%s", conditionSetKey));
+        String url =
+                getConditionSetsUrl(
+                        String.format("/%s", pathKey("conditionSetKey", conditionSetKey)));
         Request request = buildRequest(new Request.Builder().url(url).delete());
 
         try (Response response = client.newCall(request).execute()) {

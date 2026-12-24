@@ -12,6 +12,7 @@ import io.permit.sdk.openapi.models.ResourceInstanceUpdate;
 import org.junit.jupiter.api.Test;
 
 import java.io.File;
+import java.io.IOException;
 import java.io.PrintWriter;
 import java.io.StringWriter;
 import java.net.URL;
@@ -76,9 +77,36 @@ class OldDependenciesTest {
             User user = User.fromString("alice");
             Resource document = Resource.fromString("document:plan");
             for (boolean allow : new boolean[] {true, false}) {
-                server.response = "{\"allow\":" + allow + "}";
+                server.response = "{\"allow\":" + allow + ",\"debug\":{\"score\":1.5E3}}";
                 assertEquals(allow, permit.check(user, "read", document));
             }
+            for (String reply :
+                    List.of(
+                            "",
+                            "{}",
+                            "{\"allow\":\"true\"}",
+                            "{\"allow\":TRUE}",
+                            "{\"allow\":truE}",
+                            "{allow:true}",
+                            "{\"allow\":true} {}",
+                            "{\"allow\":false,\"allow\":true}",
+                            "{\"allow\":true,\"text\":\"\\u12G4\"}",
+                            "{\"allow\":true,\"nested\":" + nested(255) + "}")) {
+                server.response = reply;
+                assertThrows(IOException.class, () -> permit.check(user, "read", document), reply);
+            }
+            server.response = "{\"allow\":true,\"nested\":" + nested(254) + "}";
+            assertTrue(permit.check(user, "read", document));
+            server.response =
+                    "{\"allowed_tenants\":[{\"allow\":true,\"tenant\":{\"key\":\"acme\","
+                            + "\"attributes\":{\"nested\":"
+                            + nested(20_000)
+                            + "}}}]}";
+            assertThrows(IOException.class, () -> permit.checkInAllTenants(user, "read", document));
+        }
+
+        private static String nested(int depth) {
+            return "[".repeat(depth) + "]".repeat(depth);
         }
 
         private static void attributes(WireServer server, Permit permit) throws Exception {

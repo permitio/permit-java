@@ -90,11 +90,8 @@ public class ResourceRolesApi extends BaseApi implements IResourceRolesApi {
     private String getResourceRolesUrl(String resourceKey, String url) {
         return buildUrl(
                 String.format(
-                        "/v2/schema/%s/%s/resources/%s/roles%s",
-                        config.getContext().getProject(),
-                        config.getContext().getEnvironment(),
-                        resourceKey,
-                        url));
+                        "/v2/schema/%s/resources/%s/roles%s",
+                        environmentPath(), pathKey("resourceKey", resourceKey), url));
     }
 
     /**
@@ -175,7 +172,8 @@ public class ResourceRolesApi extends BaseApi implements IResourceRolesApi {
             throws IOException, PermitApiError, PermitContextError {
         ensureAccessLevel(ApiKeyLevel.ENVIRONMENT_LEVEL_API_KEY);
         ensureContext(ApiContextLevel.ENVIRONMENT);
-        String url = getResourceRolesUrl(resourceKey, String.format("/%s", roleKey));
+        String url =
+                getResourceRolesUrl(resourceKey, String.format("/%s", pathKey("roleKey", roleKey)));
         Request request = buildRequest(new Request.Builder().url(url).get());
 
         return this.<ResourceRoleRead>callApiAndParseJson(request, ResourceRoleRead.class);
@@ -252,7 +250,8 @@ public class ResourceRolesApi extends BaseApi implements IResourceRolesApi {
             throws IOException, PermitApiError, PermitContextError {
         ensureAccessLevel(ApiKeyLevel.ENVIRONMENT_LEVEL_API_KEY);
         ensureContext(ApiContextLevel.ENVIRONMENT);
-        String url = getResourceRolesUrl(resourceKey, String.format("/%s", roleKey));
+        String url =
+                getResourceRolesUrl(resourceKey, String.format("/%s", pathKey("roleKey", roleKey)));
         RequestBody jsonBody = getJsonRequestBody(roleData);
 
         Request request = buildRequest(new Request.Builder().url(url).patch(jsonBody));
@@ -274,7 +273,8 @@ public class ResourceRolesApi extends BaseApi implements IResourceRolesApi {
             throws IOException, PermitApiError, PermitContextError {
         ensureAccessLevel(ApiKeyLevel.ENVIRONMENT_LEVEL_API_KEY);
         ensureContext(ApiContextLevel.ENVIRONMENT);
-        String url = getResourceRolesUrl(resourceKey, String.format("/%s", roleKey));
+        String url =
+                getResourceRolesUrl(resourceKey, String.format("/%s", pathKey("roleKey", roleKey)));
         Request request = buildRequest(new Request.Builder().url(url).delete());
 
         try (Response response = client.newCall(request).execute()) {
@@ -299,7 +299,9 @@ public class ResourceRolesApi extends BaseApi implements IResourceRolesApi {
             throws IOException, PermitApiError, PermitContextError {
         ensureAccessLevel(ApiKeyLevel.ENVIRONMENT_LEVEL_API_KEY);
         ensureContext(ApiContextLevel.ENVIRONMENT);
-        String url = getResourceRolesUrl(resourceKey, String.format("/%s/permissions", roleKey));
+        String url =
+                getResourceRolesUrl(
+                        resourceKey, String.format("/%s/permissions", pathKey("roleKey", roleKey)));
         RequestBody jsonBody = getJsonRequestBody(new AddRolePermissions(permissions));
 
         Request request = buildRequest(new Request.Builder().url(url).post(jsonBody));
@@ -324,7 +326,9 @@ public class ResourceRolesApi extends BaseApi implements IResourceRolesApi {
             throws IOException, PermitApiError, PermitContextError {
         ensureAccessLevel(ApiKeyLevel.ENVIRONMENT_LEVEL_API_KEY);
         ensureContext(ApiContextLevel.ENVIRONMENT);
-        String url = getResourceRolesUrl(resourceKey, String.format("/%s/permissions", roleKey));
+        String url =
+                getResourceRolesUrl(
+                        resourceKey, String.format("/%s/permissions", pathKey("roleKey", roleKey)));
         RequestBody jsonBody = getJsonRequestBody(new RemoveRolePermissions(permissions));
 
         Request request = buildRequest(new Request.Builder().url(url).delete(jsonBody));
@@ -351,7 +355,9 @@ public class ResourceRolesApi extends BaseApi implements IResourceRolesApi {
         ensureAccessLevel(ApiKeyLevel.ENVIRONMENT_LEVEL_API_KEY);
         ensureContext(ApiContextLevel.ENVIRONMENT);
         String url =
-                getResourceRolesUrl(resourceKey, String.format("/%s/implicit_grants", roleKey));
+                getResourceRolesUrl(
+                        resourceKey,
+                        String.format("/%s/implicit_grants", pathKey("roleKey", roleKey)));
         RequestBody jsonBody = getJsonRequestBody(derivationRule);
 
         Request request = buildRequest(new Request.Builder().url(url).post(jsonBody));
@@ -376,7 +382,9 @@ public class ResourceRolesApi extends BaseApi implements IResourceRolesApi {
         ensureAccessLevel(ApiKeyLevel.ENVIRONMENT_LEVEL_API_KEY);
         ensureContext(ApiContextLevel.ENVIRONMENT);
         String url =
-                getResourceRolesUrl(resourceKey, String.format("/%s/implicit_grants", roleKey));
+                getResourceRolesUrl(
+                        resourceKey,
+                        String.format("/%s/implicit_grants", pathKey("roleKey", roleKey)));
         RequestBody jsonBody = getJsonRequestBody(derivationRule);
 
         Request request = buildRequest(new Request.Builder().url(url).delete(jsonBody));
@@ -405,7 +413,9 @@ public class ResourceRolesApi extends BaseApi implements IResourceRolesApi {
         ensureContext(ApiContextLevel.ENVIRONMENT);
         String url =
                 getResourceRolesUrl(
-                        resourceKey, String.format("/%s/implicit_grants/conditions", roleKey));
+                        resourceKey,
+                        String.format(
+                                "/%s/implicit_grants/conditions", pathKey("roleKey", roleKey)));
         RequestBody jsonBody = getJsonRequestBody(conditions);
 
         Request request = buildRequest(new Request.Builder().url(url).put(jsonBody));

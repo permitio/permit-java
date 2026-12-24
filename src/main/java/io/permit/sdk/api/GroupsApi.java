@@ -67,12 +67,7 @@ public class GroupsApi extends BaseApi implements IGroupsApi {
      * @return The constructed URL string.
      */
     private String getGroupsUrl(String url) {
-        return buildUrl(
-                String.format(
-                        "/v2/schema/%s/%s/groups%s",
-                        config.getContext().getProject(),
-                        config.getContext().getEnvironment(),
-                        url));
+        return buildUrl(String.format("/v2/schema/%s/groups%s", environmentPath(), url));
     }
 
     /**
@@ -168,7 +163,8 @@ public class GroupsApi extends BaseApi implements IGroupsApi {
             throws IOException, PermitApiError, PermitContextError {
         ensureAccessLevel(ApiKeyLevel.ENVIRONMENT_LEVEL_API_KEY);
         ensureContext(ApiContextLevel.ENVIRONMENT);
-        String url = getGroupsUrl(String.format("/%s", groupInstanceKey));
+        String url =
+                getGroupsUrl(String.format("/%s", pathKey("groupInstanceKey", groupInstanceKey)));
         Request request = buildRequest(new Request.Builder().url(url).get());
 
         return this.<GroupRead>callApiAndParseJson(request, GroupRead.class);
@@ -249,7 +245,8 @@ public class GroupsApi extends BaseApi implements IGroupsApi {
             throws IOException, PermitApiError, PermitContextError {
         ensureAccessLevel(ApiKeyLevel.ENVIRONMENT_LEVEL_API_KEY);
         ensureContext(ApiContextLevel.ENVIRONMENT);
-        String url = getGroupsUrl(String.format("/%s", groupInstanceKey));
+        String url =
+                getGroupsUrl(String.format("/%s", pathKey("groupInstanceKey", groupInstanceKey)));
         Request request = buildRequest(new Request.Builder().url(url).delete());
 
         try (Response response = client.newCall(request).execute()) {
@@ -275,7 +272,9 @@ public class GroupsApi extends BaseApi implements IGroupsApi {
             throws IOException, PermitApiError, PermitContextError {
         ensureAccessLevel(ApiKeyLevel.ENVIRONMENT_LEVEL_API_KEY);
         ensureContext(ApiContextLevel.ENVIRONMENT);
-        String url = getGroupsUrl(String.format("/%s/roles", groupInstanceKey));
+        String url =
+                getGroupsUrl(
+                        String.format("/%s/roles", pathKey("groupInstanceKey", groupInstanceKey)));
         RequestBody jsonBody = getJsonRequestBody(groupAddRole);
 
         Request request = buildRequest(new Request.Builder().url(url).post(jsonBody));
@@ -300,7 +299,12 @@ public class GroupsApi extends BaseApi implements IGroupsApi {
             throws IOException, PermitApiError, PermitContextError {
         ensureAccessLevel(ApiKeyLevel.ENVIRONMENT_LEVEL_API_KEY);
         ensureContext(ApiContextLevel.ENVIRONMENT);
-        String url = getGroupsUrl(String.format("/%s/users/%s", groupInstanceKey, userId));
+        String url =
+                getGroupsUrl(
+                        String.format(
+                                "/%s/users/%s",
+                                pathKey("groupInstanceKey", groupInstanceKey),
+                                pathKey("userId", userId)));
         RequestBody jsonBody = getJsonRequestBody(new GroupAssignUser(tenant));
 
         Request request = buildRequest(new Request.Builder().url(url).put(jsonBody));
@@ -323,7 +327,9 @@ public class GroupsApi extends BaseApi implements IGroupsApi {
             throws IOException, PermitApiError, PermitContextError {
         ensureAccessLevel(ApiKeyLevel.ENVIRONMENT_LEVEL_API_KEY);
         ensureContext(ApiContextLevel.ENVIRONMENT);
-        String url = getGroupsUrl(String.format("/%s/roles", groupInstanceKey));
+        String url =
+                getGroupsUrl(
+                        String.format("/%s/roles", pathKey("groupInstanceKey", groupInstanceKey)));
         RequestBody jsonBody = getJsonRequestBody(groupAddRole);
 
         Request request = buildRequest(new Request.Builder().url(url).delete(jsonBody));
@@ -349,7 +355,12 @@ public class GroupsApi extends BaseApi implements IGroupsApi {
             throws IOException, PermitApiError, PermitContextError {
         ensureAccessLevel(ApiKeyLevel.ENVIRONMENT_LEVEL_API_KEY);
         ensureContext(ApiContextLevel.ENVIRONMENT);
-        String url = getGroupsUrl(String.format("/%s/users/%s", groupInstanceKey, userId));
+        String url =
+                getGroupsUrl(
+                        String.format(
+                                "/%s/users/%s",
+                                pathKey("groupInstanceKey", groupInstanceKey),
+                                pathKey("userId", userId)));
         RequestBody jsonBody = getJsonRequestBody(new GroupAssignUser(tenant));
 
         Request request = buildRequest(new Request.Builder().url(url).delete(jsonBody));

@@ -141,7 +141,7 @@ public class ProjectsApi extends BaseApi implements IProjectsApi {
             throws IOException, PermitApiError, PermitContextError {
         ensureAccessLevel(ApiKeyLevel.ENVIRONMENT_LEVEL_API_KEY);
         ensureContext(ApiContextLevel.ORGANIZATION);
-        String url = getProjectsUrl(String.format("/%s", projectKey));
+        String url = getProjectsUrl(String.format("/%s", pathKey("projectKey", projectKey)));
         Request request = buildRequest(new Request.Builder().url(url).get());
 
         return this.<ProjectRead>callApiAndParseJson(request, ProjectRead.class);
@@ -215,7 +215,7 @@ public class ProjectsApi extends BaseApi implements IProjectsApi {
             throws IOException, PermitApiError, PermitContextError {
         ensureAccessLevel(ApiKeyLevel.PROJECT_LEVEL_API_KEY);
         ensureContext(ApiContextLevel.ORGANIZATION);
-        String url = getProjectsUrl(String.format("/%s", projectKey));
+        String url = getProjectsUrl(String.format("/%s", pathKey("projectKey", projectKey)));
         RequestBody jsonBody = getJsonRequestBody(projectData);
 
         Request request = buildRequest(new Request.Builder().url(url).patch(jsonBody));
@@ -235,7 +235,7 @@ public class ProjectsApi extends BaseApi implements IProjectsApi {
     public void delete(String projectKey) throws IOException, PermitApiError, PermitContextError {
         ensureAccessLevel(ApiKeyLevel.PROJECT_LEVEL_API_KEY);
         ensureContext(ApiContextLevel.ORGANIZATION);
-        String url = getProjectsUrl(String.format("/%s", projectKey));
+        String url = getProjectsUrl(String.format("/%s", pathKey("projectKey", projectKey)));
         Request request = buildRequest(new Request.Builder().url(url).delete());
 
         try (Response response = client.newCall(request).execute()) {

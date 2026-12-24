@@ -71,11 +71,7 @@ public class ResourceInstancesApi extends BaseApi implements IResourceInstancesA
             return buildPdpUrl(String.format("/facts/resource_instances%s", url));
         } else {
             return buildUrl(
-                    String.format(
-                            "/v2/facts/%s/%s/resource_instances%s",
-                            config.getContext().getProject(),
-                            config.getContext().getEnvironment(),
-                            url));
+                    String.format("/v2/facts/%s/resource_instances%s", environmentPath(), url));
         }
     }
 
@@ -158,7 +154,9 @@ public class ResourceInstancesApi extends BaseApi implements IResourceInstancesA
             throws IOException, PermitApiError, PermitContextError {
         ensureAccessLevel(ApiKeyLevel.ENVIRONMENT_LEVEL_API_KEY);
         ensureContext(ApiContextLevel.ENVIRONMENT);
-        String url = getResourceInstancesUrl(String.format("/%s", instanceKey));
+        String url =
+                getResourceInstancesUrl(
+                        String.format("/%s", factsPathKey("instanceKey", instanceKey)));
         Request request = buildRequest(new Request.Builder().url(url).get());
 
         return this.<ResourceInstanceRead>callApiAndParseJson(request, ResourceInstanceRead.class);
@@ -233,7 +231,9 @@ public class ResourceInstancesApi extends BaseApi implements IResourceInstancesA
             throws IOException, PermitApiError, PermitContextError {
         ensureAccessLevel(ApiKeyLevel.ENVIRONMENT_LEVEL_API_KEY);
         ensureContext(ApiContextLevel.ENVIRONMENT);
-        String url = getResourceInstancesUrl(String.format("/%s", instanceKey));
+        String url =
+                getResourceInstancesUrl(
+                        String.format("/%s", factsPathKey("instanceKey", instanceKey)));
         RequestBody jsonBody = getJsonRequestBody(instanceData);
 
         Request request = buildRequest(new Request.Builder().url(url).patch(jsonBody));
@@ -253,7 +253,9 @@ public class ResourceInstancesApi extends BaseApi implements IResourceInstancesA
     public void delete(String instanceKey) throws IOException, PermitApiError, PermitContextError {
         ensureAccessLevel(ApiKeyLevel.ENVIRONMENT_LEVEL_API_KEY);
         ensureContext(ApiContextLevel.ENVIRONMENT);
-        String url = getResourceInstancesUrl(String.format("/%s", instanceKey));
+        String url =
+                getResourceInstancesUrl(
+                        String.format("/%s", factsPathKey("instanceKey", instanceKey)));
         Request request = buildRequest(new Request.Builder().url(url).delete());
 
         try (Response response = client.newCall(request).execute()) {

@@ -71,12 +71,7 @@ public class TenantsApi extends BaseApi implements ITenantsApi {
         if (Boolean.TRUE.equals(config.isProxyFactsViaPdp())) {
             return buildPdpUrl(String.format("/facts/tenants%s", url));
         } else {
-            return buildUrl(
-                    String.format(
-                            "/v2/facts/%s/%s/tenants%s",
-                            config.getContext().getProject(),
-                            config.getContext().getEnvironment(),
-                            url));
+            return buildUrl(String.format("/v2/facts/%s/tenants%s", environmentPath(), url));
         }
     }
 
@@ -158,7 +153,8 @@ public class TenantsApi extends BaseApi implements ITenantsApi {
             throws IOException, PermitApiError, PermitContextError {
         ensureAccessLevel(ApiKeyLevel.ENVIRONMENT_LEVEL_API_KEY);
         ensureContext(ApiContextLevel.ENVIRONMENT);
-        String url = getTenantsUrl(String.format("/%s/users", tenantKey));
+        String url =
+                getTenantsUrl(String.format("/%s/users", factsPathKey("tenantKey", tenantKey)));
         HttpUrl.Builder urlBuilder = Objects.requireNonNull(HttpUrl.parse(url)).newBuilder();
         Request request =
                 buildRequest(
@@ -222,7 +218,7 @@ public class TenantsApi extends BaseApi implements ITenantsApi {
     public TenantRead get(String tenantKey) throws IOException, PermitApiError, PermitContextError {
         ensureAccessLevel(ApiKeyLevel.ENVIRONMENT_LEVEL_API_KEY);
         ensureContext(ApiContextLevel.ENVIRONMENT);
-        String url = getTenantsUrl(String.format("/%s", tenantKey));
+        String url = getTenantsUrl(String.format("/%s", factsPathKey("tenantKey", tenantKey)));
         Request request = buildRequest(new Request.Builder().url(url).get());
 
         return this.<TenantRead>callApiAndParseJson(request, TenantRead.class);
@@ -295,7 +291,7 @@ public class TenantsApi extends BaseApi implements ITenantsApi {
             throws IOException, PermitApiError, PermitContextError {
         ensureAccessLevel(ApiKeyLevel.ENVIRONMENT_LEVEL_API_KEY);
         ensureContext(ApiContextLevel.ENVIRONMENT);
-        String url = getTenantsUrl(String.format("/%s", tenantKey));
+        String url = getTenantsUrl(String.format("/%s", factsPathKey("tenantKey", tenantKey)));
         RequestBody jsonBody = getJsonRequestBody(tenantData);
 
         Request request = buildRequest(new Request.Builder().url(url).patch(jsonBody));
@@ -315,7 +311,7 @@ public class TenantsApi extends BaseApi implements ITenantsApi {
     public void delete(String tenantKey) throws IOException, PermitApiError, PermitContextError {
         ensureAccessLevel(ApiKeyLevel.ENVIRONMENT_LEVEL_API_KEY);
         ensureContext(ApiContextLevel.ENVIRONMENT);
-        String url = getTenantsUrl(String.format("/%s", tenantKey));
+        String url = getTenantsUrl(String.format("/%s", factsPathKey("tenantKey", tenantKey)));
         Request request = buildRequest(new Request.Builder().url(url).delete());
 
         try (Response response = client.newCall(request).execute()) {

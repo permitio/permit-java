@@ -12,3 +12,7 @@ extend-exclude = [
 [default.extend-words]
 # GnuPG's name for a line with a fingerprint.
 fpr = "fpr"
+
+[default.extend-identifiers]
+# A misspelled JSON literal that the decision tests expect to be refused.
+truE = "truE"

@@ -65,12 +65,7 @@ public class RolesApi extends BaseApi implements IRolesApi {
      * @return The constructed URL string.
      */
     private String getRolesUrl(String url) {
-        return buildUrl(
-                String.format(
-                        "/v2/schema/%s/%s/roles%s",
-                        config.getContext().getProject(),
-                        config.getContext().getEnvironment(),
-                        url));
+        return buildUrl(String.format("/v2/schema/%s/roles%s", environmentPath(), url));
     }
 
     /**
@@ -147,7 +142,7 @@ public class RolesApi extends BaseApi implements IRolesApi {
     public RoleRead get(String roleKey) throws IOException, PermitApiError, PermitContextError {
         ensureAccessLevel(ApiKeyLevel.ENVIRONMENT_LEVEL_API_KEY);
         ensureContext(ApiContextLevel.ENVIRONMENT);
-        String url = getRolesUrl(String.format("/%s", roleKey));
+        String url = getRolesUrl(String.format("/%s", pathKey("roleKey", roleKey)));
         Request request = buildRequest(new Request.Builder().url(url).get());
 
         return this.<RoleRead>callApiAndParseJson(request, RoleRead.class);
@@ -219,7 +214,7 @@ public class RolesApi extends BaseApi implements IRolesApi {
             throws IOException, PermitApiError, PermitContextError {
         ensureAccessLevel(ApiKeyLevel.ENVIRONMENT_LEVEL_API_KEY);
         ensureContext(ApiContextLevel.ENVIRONMENT);
-        String url = getRolesUrl(String.format("/%s", roleKey));
+        String url = getRolesUrl(String.format("/%s", pathKey("roleKey", roleKey)));
         RequestBody jsonBody = getJsonRequestBody(roleData);
 
         Request request = buildRequest(new Request.Builder().url(url).patch(jsonBody));
@@ -239,7 +234,7 @@ public class RolesApi extends BaseApi implements IRolesApi {
     public void delete(String roleKey) throws IOException, PermitApiError, PermitContextError {
         ensureAccessLevel(ApiKeyLevel.ENVIRONMENT_LEVEL_API_KEY);
         ensureContext(ApiContextLevel.ENVIRONMENT);
-        String url = getRolesUrl(String.format("/%s", roleKey));
+        String url = getRolesUrl(String.format("/%s", pathKey("roleKey", roleKey)));
         Request request = buildRequest(new Request.Builder().url(url).delete());
 
         try (Response response = client.newCall(request).execute()) {
@@ -262,7 +257,7 @@ public class RolesApi extends BaseApi implements IRolesApi {
             throws IOException, PermitApiError, PermitContextError {
         ensureAccessLevel(ApiKeyLevel.ENVIRONMENT_LEVEL_API_KEY);
         ensureContext(ApiContextLevel.ENVIRONMENT);
-        String url = getRolesUrl(String.format("/%s/permissions", roleKey));
+        String url = getRolesUrl(String.format("/%s/permissions", pathKey("roleKey", roleKey)));
         RequestBody jsonBody = getJsonRequestBody(new AddRolePermissions(permissions));
 
         Request request = buildRequest(new Request.Builder().url(url).post(jsonBody));
@@ -285,7 +280,7 @@ public class RolesApi extends BaseApi implements IRolesApi {
             throws IOException, PermitApiError, PermitContextError {
         ensureAccessLevel(ApiKeyLevel.ENVIRONMENT_LEVEL_API_KEY);
         ensureContext(ApiContextLevel.ENVIRONMENT);
-        String url = getRolesUrl(String.format("/%s/permissions", roleKey));
+        String url = getRolesUrl(String.format("/%s/permissions", pathKey("roleKey", roleKey)));
         RequestBody jsonBody = getJsonRequestBody(new RemoveRolePermissions(permissions));
 
         Request request = buildRequest(new Request.Builder().url(url).delete(jsonBody));
