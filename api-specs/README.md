@@ -39,9 +39,9 @@ The check then lists each operation without a row, each stale row and each stale
 This compares the two published specs with the pinned ones, and the pinned PDP image with the
 tag `latest` on Docker Hub. It changes no file. It fails only if it could not compare one.
 
-`spec-drift.yml` runs it each Monday and posts the result to the Slack channel of the weekly
-security scan. The job summary names each operation and schema that changed. After a change, refresh
-the spec in a pull request. The workflow does not do it.
+`spec-drift.yml` runs it each Monday and posts the result to Slack. The job summary names each
+operation and schema that changed. After a change, refresh the spec in a pull request. The workflow
+does not do it.
 
 ## Correct a spec
 

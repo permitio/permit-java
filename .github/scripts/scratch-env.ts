@@ -10,7 +10,7 @@
 //
 // Exit codes: 0 done, 1 the API refused or an environment stayed, 2 an input is invalid.
 import { appendFile } from 'node:fs/promises';
-import { annotation, InputError, type Io, matching, processIo, required } from '#ci/slack.ts';
+import { annotation, InputError, type Io, matching, processIo, required } from '#ci/step.ts';
 
 const PREFIX = 'javasdk-ci';
 const LEG = /^[a-z]{1,16}$/u;

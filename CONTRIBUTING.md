@@ -152,12 +152,14 @@ The live tests need these settings, which are in place:
   where they would replace those of the organization.
   - `PERMITIO_SDK_CI_PROJECT_API_KEY`, a project-level API key of the CI project. It can create,
     read and delete environments and read their API keys.
-  - `PERMITIO_RND_SLACK_WEBHOOK_URL`, for the result of the sweep.
+  - `PERMITIO_RND_SLACK_WEBHOOK_URL`, for the results of releases, of the sweep and of the
+    [weekly comparison of the API specs](api-specs/README.md#see-what-changed), and for a failed
+    `CI` on `master`.
 - Merges into `master` require the check `CI`, and no other job of the workflow.
 - The workflow runs of all outside contributors require approval.
 
-The weekly security scan and the [weekly comparison of the API specs](api-specs/README.md#see-what-changed)
-both post with `PERMITIO_SECURITY_ALERTS_SLACK_WEBHOOK_URL`, which is also shared.
+The weekly security scan posts with `PERMITIO_SECURITY_ALERTS_SLACK_WEBHOOK_URL`, which is also
+shared.
 
 The sweep does not delete anything yet. Other repositories use the same CI project, so an administrator
 turns deletes on only after the summary of a sweep names no environment of another repository:
@@ -215,8 +217,12 @@ pnpm test
 
 The hooks check formatting, types, spelling, workflow security, secrets and lockfile
 consistency. Each week the security workflow checks OSV, pnpm dependencies, Git history and
-the Dependabot queue. Run `node .github/scripts/slack-previews.ts` to render notification
-fixtures locally with a mock webhook. Previews stay in `.github/scripts/slack-previews/`.
+the Dependabot queue.
+
+The workflows post to Slack with the shared action `slack-notify` of
+[permitio/actions](https://github.com/permitio/actions). The `config` of the step says what the
+message reports. With `dry-run: true` the action posts nothing and has the message in its output
+`payload`.
 
 ## Pull requests
 
