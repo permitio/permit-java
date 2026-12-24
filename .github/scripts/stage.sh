@@ -39,19 +39,7 @@ unzip -p "$output/$stem-sources.jar" "$classes/Permit.java" >/dev/null
 unzip -p "$output/$stem-javadoc.jar" index.html >/dev/null
 test -s build/docs/javadoc/index.html
 
-# Include the resolved runtime graph, excluding build-only and test-only tools.
-serial=$(node -p 'crypto.randomUUID()')
-jq -Rse --arg version "$version" --arg serial "urn:uuid:$serial" --arg artifact "$artifact" '
-  [split("\n")[] | split("=")
-    | select(length == 2 and (.[1] | split(",") | index("runtimeClasspath")))
-    | .[0] | split(":") | select(length == 3)
-    | {type:"library",group:.[0],name:.[1],version:.[2],
-       purl:"pkg:maven/\(.[0])/\(.[1])@\(.[2])"}]
-  | select(length > 0)
-  | {bomFormat:"CycloneDX", specVersion:"1.6", serialNumber:$serial, version:1,
-    metadata:{component:{type:"library",group:"io.permit",name:$artifact,version:$version}},
-    components:.}
-' gradle.lockfile >"$output/sbom.json"
+bash "$scripts/sbom.sh" "$artifact" "$version" gradle.lockfile >"$output/sbom.json"
 (
   cd "$output"
   sha256sum "$stem"{.jar,-sources.jar,-javadoc.jar,.pom,.module} sbom.json >SHA256SUMS

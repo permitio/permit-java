@@ -14,14 +14,9 @@ if ! prs=$(gh pr list --repo "${GITHUB_REPOSITORY:?}" --app dependabot --state o
 fi
 now=$(date -u +%s)
 open=$(jq -e 'select(type == "array") | length' <<<"${prs}")
-oldest_days=$(jq --argjson now "${now}" \
+oldest_days=$(jq -r --argjson now "${now}" \
   'map(.createdAt | fromdateiso8601) | min
   | if . == null then "" else (($now - .) / 86400 | floor) end' \
   <<<"${prs}")
-oldest_days=${oldest_days//\"/}
 echo "${open} open Dependabot pull request(s); the oldest is ${oldest_days:-no} day(s) old."
-delimiter="output-$(openssl rand -hex 16)"
-{
-  printf 'open<<%s\n%s\n%s\n' "${delimiter}" "${open}" "${delimiter}"
-  printf 'oldest_days<<%s\n%s\n%s\n' "${delimiter}" "${oldest_days}" "${delimiter}"
-} >>"${GITHUB_OUTPUT:-/dev/null}"
+printf '%s\n' "open=${open}" "oldest_days=${oldest_days}" >>"${GITHUB_OUTPUT:-/dev/null}"

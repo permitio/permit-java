@@ -10,6 +10,7 @@ const stopped = {
   PUBLISH_RESULT: 'skipped',
   VERIFY_RESULT: 'skipped',
   GITHUB_PACKAGES_RESULT: 'skipped',
+  REFERENCE_RESULT: 'skipped',
 };
 const notSigned = { ...stopped, SIGN_RESULT: 'skipped', TEST_SIGNED_RESULT: 'skipped' };
 const release = {
@@ -25,6 +26,7 @@ const release = {
   PUBLISH_RESULT: 'success',
   VERIFY_RESULT: 'success',
   GITHUB_PACKAGES_RESULT: 'success',
+  REFERENCE_RESULT: 'success',
   ARTIFACT_ID: 'permit-sdk-java',
   RELEASE_TAG: '1.2.3',
   RELEASE_NAME: 'Example release',
@@ -61,6 +63,12 @@ export const RELEASE_PREVIEWS: MessagePreview[] = [
         name: 'github-packages-failed',
         when: 'The release is available but its copy to GitHub Packages failed.',
         env: { ...release, GITHUB_PACKAGES_RESULT: 'failure' },
+        run: main,
+      },
+      {
+        name: 'reference-failed',
+        when: 'The release is available but its API reference was not deployed.',
+        env: { ...release, REFERENCE_RESULT: 'failure' },
         run: main,
       },
       {

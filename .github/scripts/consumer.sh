@@ -20,37 +20,85 @@ import $package.Permit;
 
 public final class Consumer {
     public static void main(String[] args) {
-        // Listing the methods loads every type in their signatures, including dependencies.
-        if (Permit.class.getMethods().length == 0 || Permit.class.getConstructors().length == 0) {
-            throw new IllegalStateException("The SDK has no public API");
+        // Listing them loads every type in their signatures, including dependencies. Permit has
+        // no public constructor in 3.x.
+        int constructors = Permit.class.getConstructors().length;
+        int methods = 0;
+        for (java.lang.reflect.Method method : Permit.class.getMethods()) {
+            if (method.getDeclaringClass() == Permit.class) methods++;
         }
-        System.out.println("Loaded " + Permit.class.getName() + " on Java "
-            + System.getProperty("java.version"));
+        if (methods == 0) throw new IllegalStateException("The SDK has no public API");
+        System.out.println("Loaded " + Permit.class.getName() + " with " + methods + " methods and "
+            + constructors + " constructors on Java " + System.getProperty("java.version"));
     }
 }
 JAVA
 cd "$project"
 
-run_consumer() {
-  local tool=$1 classpath=$2 entry actual
+check_jar() {
+  local project_name=$1 classpath=$2 entry actual
   entry=$(tr ':' '\n' <<<"$classpath" | grep -F "/$ARTIFACT_ID-$RELEASE_VERSION.jar")
   actual=$(sha256sum "$entry" | cut -d ' ' -f 1)
   if [[ $actual != "$expected" ]]; then
-    echo "::error::$tool resolved a JAR with other bytes than the signed one."
+    echo "::error::$project_name resolved a JAR with other bytes than the signed one."
     exit 1
   fi
-  echo "$tool resolved io.permit:$ARTIFACT_ID:$RELEASE_VERSION from $repository"
-  "$oldest_java/bin/java" -cp "$classpath" Consumer
+  echo "$project_name resolved io.permit:$ARTIFACT_ID:$RELEASE_VERSION from $repository"
 }
 
-GRADLE_USER_HOME="$project/gradle-home" "$scripts/../../gradlew" --no-daemon --warning-mode fail \
-  --project-dir "$project" -Prepository="$repository" -Partifact="$ARTIFACT_ID" \
-  -PsdkVersion="$RELEASE_VERSION" -Pjava="$java" classes classpath
-run_consumer Gradle "$(<classpath.txt)"
+run_gradle() {
+  GRADLE_USER_HOME="$project/gradle-home" "$scripts/../../gradlew" --no-daemon \
+    --warning-mode fail -Prepository="$repository" -Partifact="$ARTIFACT_ID" \
+    -PsdkVersion="$RELEASE_VERSION" "$@" classes classpath
+}
 
-JAVA_HOME=$oldest_java "$RUNNER_TEMP/maven/bin/mvn" --batch-mode --no-transfer-progress \
-  --strict-checksums -Dmaven.repo.local="$project/maven-home" -Drepository="$repository" \
-  -Dartifact="$ARTIFACT_ID" -Drelease="$RELEASE_VERSION" \
-  -Dmaven.compiler.source="${java/#8/1.8}" -Dmaven.compiler.target="${java/#8/1.8}" \
-  compile dependency:build-classpath -Dmdep.outputFile="$project/maven-classpath.txt"
-run_consumer Maven "$project/target/classes:$(<maven-classpath.txt)"
+run_maven() {
+  local output=$1
+  shift
+  JAVA_HOME=$oldest_java "$RUNNER_TEMP/maven/bin/mvn" --batch-mode --no-transfer-progress \
+    --strict-checksums -Dmaven.repo.local="$project/maven-home" -Drepository="$repository" \
+    -Dartifact="$ARTIFACT_ID" -Drelease="$RELEASE_VERSION" "$@" \
+    compile dependency:build-classpath -Dmdep.outputFile="$output"
+}
+
+run_gradle --project-dir "$project" -Pjava="$java"
+check_jar Gradle "$(<classpath.txt)"
+"$oldest_java/bin/java" -cp "$(<classpath.txt)" Consumer
+
+run_maven "$project/maven-classpath.txt" \
+  -Dmaven.compiler.source="${java/#8/1.8}" -Dmaven.compiler.target="${java/#8/1.8}"
+maven_classpath="$project/target/classes:$(<maven-classpath.txt)"
+check_jar Maven "$maven_classpath"
+"$oldest_java/bin/java" -cp "$maven_classpath" Consumer
+
+# 2.x has another API.
+if ((java < 17)); then exit 0; fi
+
+# Applications that check a permission. Spring Boot replaces the version of Gson that a library
+# asks for with its own: 2.9.1, 2.11.0 and 2.14.0 in these versions.
+spring_boots=(3.0.13 3.4.13 4.2.1)
+check=$project/check
+cp -R "$scripts/consumer-check" "$check"
+cd "$check"
+mkdir "${spring_boots[@]/#/spring-boot-}"
+
+check_with_spring_boot() {
+  local tool=$1 version=$2 classpath=$3 gson
+  check_jar "$tool with Spring Boot $version" "$classpath"
+  gson=$(tr ':' '\n' <<<"$classpath" | grep -o '/gson-[0-9.]*\.jar$')
+  echo "The application uses ${gson#/}"
+  "$oldest_java/bin/java" -cp "$classpath" example.App
+}
+
+run_gradle --project-dir "$check" -PspringBoots="$(IFS=, && echo "${spring_boots[*]}")"
+check_jar Kotlin "$(<kotlin.txt)"
+"$oldest_java/bin/java" -cp "$(<kotlin.txt)" example.App
+check_jar 'The module' "$(<module.txt)"
+"$oldest_java/bin/java" --module-path "$(<module.txt)" --module example.app/example.App
+
+for version in "${spring_boots[@]}"; do
+  check_with_spring_boot Gradle "$version" "$(<"spring-boot-$version.txt")"
+  run_maven "$check/maven-$version.txt" -DspringBoot="$version"
+  check_with_spring_boot Maven "$version" \
+    "$check/target-$version/classes:$(<"maven-$version.txt")"
+done
