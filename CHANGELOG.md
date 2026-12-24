@@ -80,8 +80,9 @@ These checks can break code that worked with 2.2.5.
 - `AttributeType` has the values `OBJECT` and `OBJECT_ARRAY`. Before, the type of such an
   attribute was null.
 - The read timeout of proxied facts calls is ten seconds longer than the facts sync wait.
-- Members that 3.0 removes are marked as deprecated. Their Javadoc names a replacement, or
-  says that there is none.
+- Many members that 3.0 removes are marked as deprecated. Their Javadoc names a replacement, or
+  says that there is none. Others are not marked, such as `getToken` and `getPdpAddress` of
+  `PermitConfig`. See the [migration guide](MIGRATION.md#from-2x-to-30).
 - The first `Permit` client of a process logs one warning: 2.x will be deprecated when 3.0.0
   ships. Version 3.0.0 is a new artifact, `io.permit:permit-java`, with the package
   `io.permit.client`.
