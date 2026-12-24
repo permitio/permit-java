@@ -27,6 +27,7 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.file.Path;
+import java.security.cert.CertificateException;
 import java.security.cert.X509Certificate;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -358,7 +359,7 @@ class HttpsTransportTest {
         }
     }
 
-    /** Accepts every certificate, after it is released. */
+    /** Holds up the check of each certificate until it is released, then refuses it. */
     private static final class SlowTrust extends X509ExtendedTrustManager {
         private final CountDownLatch checking;
         private final CountDownLatch release;
@@ -368,28 +369,32 @@ class HttpsTransportTest {
             this.release = release;
         }
 
-        private void block() {
+        private void refuseLater() throws CertificateException {
             checking.countDown();
             try {
                 release.await(30, TimeUnit.SECONDS);
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
             }
+            throw new CertificateException("refused by the test");
         }
 
         @Override
-        public void checkServerTrusted(X509Certificate[] chain, String type, SSLEngine engine) {
-            block();
+        public void checkServerTrusted(X509Certificate[] chain, String type, SSLEngine engine)
+                throws CertificateException {
+            refuseLater();
         }
 
         @Override
-        public void checkServerTrusted(X509Certificate[] chain, String type, Socket socket) {
-            block();
+        public void checkServerTrusted(X509Certificate[] chain, String type, Socket socket)
+                throws CertificateException {
+            refuseLater();
         }
 
         @Override
-        public void checkServerTrusted(X509Certificate[] chain, String type) {
-            block();
+        public void checkServerTrusted(X509Certificate[] chain, String type)
+                throws CertificateException {
+            refuseLater();
         }
 
         @Override
