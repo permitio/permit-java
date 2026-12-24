@@ -1,12 +1,10 @@
 # Gradle, Java and generated models
 .gradle/
 build/
-.generated/
 generated/
 out/
 bin/
 target/
-stg-schemas/
 *.class
 *.log
 *.hprof

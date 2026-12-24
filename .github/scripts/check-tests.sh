@@ -36,7 +36,7 @@ changes="$RUNNER_TEMP/changed-lines.txt"
 # If a deletion makes the porcelain line markers ambiguous, count the entire new hunk.
 git diff --no-prefix --ignore-all-space --unified=0 --word-diff=porcelain \
   --word-diff-regex='[[:alnum:]_]+|[^[:space:]]' "$COVERAGE_BASE" -- \
-  'src/main/java/*.java' ':!src/main/java/io/permit/sdk/openapi/models/**' |
+  'src/main/java/*.java' |
   awk 'function flush() {
          for (i=0; i<count; i++)
            if (seen!=count || touched[i]) print file ":" (first+i)
