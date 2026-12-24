@@ -2,8 +2,8 @@
 # Manual edits can break the build and are not advised.
 # This file is expected to be part of source control.
 # To regenerate this file, run: ./gradlew :dependencies --write-locks
-com.google.code.gson:gson:2.15.0=compileClasspath,examplesCompileClasspath,examplesRuntimeClasspath,runtimeClasspath,testCompileClasspath,testRuntimeClasspath
-com.google.code.gson:gson:2.9.0=minimumGson,oldDependencies
+com.google.code.gson:gson:2.15.0=compileClasspath,examplesCompileClasspath,examplesRuntimeClasspath,oldDependencies,runtimeClasspath,testCompileClasspath,testRuntimeClasspath
+com.google.code.gson:gson:2.9.0=minimumGson
 com.google.errorprone:error_prone_annotations:2.54.0=compileClasspath,examplesCompileClasspath,examplesRuntimeClasspath,runtimeClasspath,testCompileClasspath,testRuntimeClasspath
 com.google.googlejavaformat:google-java-format:2.0.0=formatter
 com.squareup.okhttp3:okhttp:4.12.1=compileClasspath,examplesCompileClasspath,examplesRuntimeClasspath,runtimeClasspath,testCompileClasspath,testRuntimeClasspath
