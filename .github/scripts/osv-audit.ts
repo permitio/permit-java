@@ -1,7 +1,15 @@
 import { readFileSync } from 'node:fs';
-import { basename } from 'node:path';
 import type { Finding } from '#ci/pnpm-audit.ts';
 import { InputError } from '#ci/slack.ts';
+
+/** The lockfiles that audit.sh scans. The last one also matches the end of the others' paths. */
+export const LOCKFILES = [
+  'api-specs/gradle.lockfile',
+  'strict-nullness/gradle.lockfile',
+  'gradle.lockfile',
+] as const;
+
+export type Locks = Record<(typeof LOCKFILES)[number], string>;
 
 function object(value: unknown): Record<string, unknown> {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) {
@@ -43,11 +51,11 @@ function coordinates(lock: string): Set<string> {
     if (!line || line.startsWith('#') || line.startsWith('empty=')) continue;
     const [id] = line.split('=');
     if (!id || !line.includes('=') || id.split(':').length !== 3) {
-      throw new InputError('Invalid coordinate in gradle.lockfile.');
+      throw new InputError('Invalid coordinate in a Gradle lockfile.');
     }
     entries.add(id);
   }
-  if (entries.size === 0) throw new InputError('The Gradle lockfile has no dependencies.');
+  if (entries.size === 0) throw new InputError('A Gradle lockfile has no dependencies.');
   return entries;
 }
 
@@ -67,24 +75,20 @@ function advisories(entry: Record<string, unknown>, name: string): Finding[] {
   return findings;
 }
 
-/**
- * Validate a Gradle lockfile report produced with OSV-Scanner's --all-packages option.
- * When invoked by CI, compare every coordinate to the lockfile before accepting a clean scan.
- */
-export function parseOsv(data: unknown, exitCode?: number, lock?: string): Finding[] {
-  const report = object(data);
-  const results = list(report['results']);
-  if (results.length !== 1 || 'error' in report || 'errors' in report) {
-    throw new InputError('Expected one complete OSV scan of gradle.lockfile.');
+function lockfile(source: unknown): keyof Locks {
+  const { type, path } = object(source);
+  const name = text(path);
+  const found = LOCKFILES.find((lock) => name === lock || name.endsWith(`/${lock}`));
+  if (type !== 'lockfile' || !found) {
+    throw new InputError('Expected OSV results for the Gradle lockfiles only.');
   }
-  const result = object(results[0]);
-  const source = object(result['source']);
-  if (source['type'] !== 'lockfile' || basename(text(source['path'])) !== 'gradle.lockfile') {
-    throw new InputError('Expected OSV results for gradle.lockfile.');
-  }
+  return found;
+}
+
+function scan(packages: unknown, lock: string | undefined): Finding[] {
   const expected = lock === undefined ? null : coordinates(lock);
   const findings: Finding[] = [];
-  for (const value of list(result['packages'])) {
+  for (const value of list(packages)) {
     const entry = object(value);
     const dependency = object(entry['package']);
     const name = text(dependency['name']);
@@ -98,21 +102,44 @@ export function parseOsv(data: unknown, exitCode?: number, lock?: string): Findi
     findings.push(...advisories(entry, `${name} ${version}`));
   }
   if (expected?.size) throw new InputError('OSV skipped a locked dependency.');
-  if (exitCode !== undefined && exitCode !== (findings.length > 0 ? 1 : 0)) {
+  return findings;
+}
+
+/**
+ * Validate a report of every Gradle lockfile, made with OSV-Scanner's --all-packages option.
+ * When invoked by CI, compare every coordinate to its lockfile before accepting a clean scan.
+ */
+export function parseOsv(data: unknown, exitCode?: number, locks?: Locks): Finding[] {
+  const report = object(data);
+  if ('error' in report || 'errors' in report) throw new InputError('The OSV scan failed.');
+  const missing = new Set<keyof Locks>(LOCKFILES);
+  // The lockfiles share dependencies. Count an advisory once per package version.
+  const findings = new Map<string, Finding>();
+  for (const value of list(report['results'])) {
+    const result = object(value);
+    const name = lockfile(result['source']);
+    if (!missing.delete(name)) throw new InputError('OSV scanned a lockfile twice.');
+    for (const finding of scan(result['packages'], locks?.[name])) {
+      findings.set(`${finding.name} ${finding.id}`, finding);
+    }
+  }
+  if (missing.size > 0) throw new InputError('OSV skipped a Gradle lockfile.');
+  if (exitCode !== undefined && exitCode !== (findings.size > 0 ? 1 : 0)) {
     throw new InputError('The OSV exit code disagrees with the report.');
   }
-  return findings;
+  return [...findings.values()];
 }
 
 if (import.meta.main) {
   const [path, status] = process.argv.slice(2);
   try {
     if (!path || !status) throw new InputError('Provide an OSV report path and exit code.');
-    const findings = parseOsv(
-      JSON.parse(readFileSync(path, 'utf8')),
-      Number(status),
-      readFileSync('gradle.lockfile', 'utf8'),
-    );
+    const locks: Locks = {
+      'api-specs/gradle.lockfile': readFileSync('api-specs/gradle.lockfile', 'utf8'),
+      'strict-nullness/gradle.lockfile': readFileSync('strict-nullness/gradle.lockfile', 'utf8'),
+      'gradle.lockfile': readFileSync('gradle.lockfile', 'utf8'),
+    };
+    const findings = parseOsv(JSON.parse(readFileSync(path, 'utf8')), Number(status), locks);
     console.log(`Scanned all locked Gradle dependencies. Found ${findings.length} OSV advisories.`);
     if (findings.length > 0) process.exitCode = 1;
   } catch (error) {

@@ -1,0 +1,66 @@
+name: Deploy the API reference
+
+# Publishes the Javadoc of the newest final version at https://permitio.github.io/permit-java/. It
+# takes the attested JAR from maven.permit.io, so the site never shows code that is not released.
+on:
+  # publish.yaml calls this after it has verified a release.
+  workflow_call:
+  # Repeats the deployment, for example after a failure.
+  workflow_dispatch:
+
+permissions: {}
+
+defaults:
+  run:
+    shell: bash --noprofile --norc -euo pipefail {0}
+
+jobs:
+  build:
+    name: Get the released Javadoc
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      attestations: read
+      contents: read
+      pages: read
+    outputs:
+      artifact: reference-${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Fails if an admin has not turned GitHub Pages on.
+      - name: Check the Pages settings
+        uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
+      - name: Download, verify and unpack the Javadoc
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash .github/scripts/reference.sh
+      - name: Save the site
+        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          name: reference-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/reference
+
+  deploy:
+    name: Deploy to GitHub Pages
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    # Never cancel a deployment, which could leave the site half updated.
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    # The only job that can write to Pages. It runs no code of this repository.
+    permissions:
+      id-token: write
+      pages: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - name: Deploy the saved site
+        id: deploy
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+        with:
+          artifact_name: ${{ needs.build.outputs.artifact }}

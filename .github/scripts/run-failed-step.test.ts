@@ -8,6 +8,8 @@ import { TRUNCATED, validatePayload } from '#ci/slack.ts';
 for (const [file, secret] of [
   ['security.yml', 'PERMITIO_SECURITY_ALERTS_SLACK_WEBHOOK_URL'],
   ['publish.yaml', 'PERMITIO_RND_SLACK_WEBHOOK_URL'],
+  ['scratch-env-sweep.yml', 'PERMITIO_RND_SLACK_WEBHOOK_URL'],
+  ['spec-drift.yml', 'PERMITIO_SECURITY_ALERTS_SLACK_WEBHOOK_URL'],
 ] as const) {
   describe(`${file} fallback`, () => {
     const fallback = runFailedStep(file, 'notify');

@@ -1,8 +1,7 @@
 [files]
-# Pinned schemas, generated models and dependency integrity hashes are managed upstream.
+# Pinned specs and dependency integrity hashes are managed upstream.
 extend-exclude = [
-  "schemas/**",
-  "src/main/java/io/permit/sdk/openapi/models/**",
+  "api-specs/specs/*.json",
   "gradle/verification-metadata.xml",
   "pnpm-lock.yaml",
   "gradlew",
@@ -14,5 +13,7 @@ extend-exclude = [
 fpr = "fpr"
 
 [default.extend-identifiers]
+# The API spells this error code like this.
+MIGRATION_UNPARSEABLE = "MIGRATION_UNPARSEABLE"
 # A misspelled JSON literal that the decision tests expect to be refused.
 truE = "truE"

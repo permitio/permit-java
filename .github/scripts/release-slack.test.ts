@@ -18,6 +18,7 @@ function release(tag = '1.2.3') {
     PUBLISH_RESULT: 'success',
     VERIFY_RESULT: 'success',
     GITHUB_PACKAGES_RESULT: 'success',
+    REFERENCE_RESULT: tag.includes('-') ? 'skipped' : 'success',
     ARTIFACT_ID: 'permit-sdk-java',
     RELEASE_TAG: tag,
     RELEASE_NAME: 'Release notes',
@@ -46,6 +47,7 @@ for (const tag of ['1.2.3', '1.2.3-rc.1']) {
       ),
     );
     assert.equal(text.includes('Pre-release'), tag.includes('-'));
+    assert.ok(!text.includes(':warning:'));
   });
 }
 
@@ -73,6 +75,14 @@ test('a failed copy to GitHub Packages is reported without failing the release',
   const message = buildReleasePayload({ ...release(), GITHUB_PACKAGES_RESULT: 'failure' });
   assert.match(message.text, /is available on maven\.permit\.io/u);
   assert.match(JSON.stringify(message.blocks), /Copy to GitHub Packages failed/u);
+});
+
+test('a failed deployment of the reference is reported without failing the release', () => {
+  for (const outcome of ['failure', 'skipped', 'cancelled']) {
+    const message = buildReleasePayload({ ...release(), REFERENCE_RESULT: outcome });
+    assert.match(message.text, /is available on maven\.permit\.io/u);
+    assert.match(JSON.stringify(message.blocks), /:warning: Deployment of the API reference/u);
+  }
 });
 
 test('a release that failed its first check has no artifact name', () => {

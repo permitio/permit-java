@@ -50,6 +50,7 @@ export function buildReleasePayload(env: Env): SlackPayload {
   const sdk = env['ARTIFACT_ID'] ? `io.permit:${artifact}` : 'the Java SDK';
   const folder = `${REPOSITORY_URL}/io/permit/${artifact}`;
   const copied = jobResult(env, 'GITHUB_PACKAGES_RESULT');
+  const reference = jobResult(env, 'REFERENCE_RESULT');
   const jobs = RELEASE_JOBS.map(({ name, variable }) => ({
     name,
     result: jobResult(env, variable),
@@ -87,7 +88,14 @@ export function buildReleasePayload(env: Env): SlackPayload {
   }
   const kind = prerelease ? 'Pre-release' : 'Release';
   const pom = `<${folder}/${tag}/${artifact}-${tag}.pom|${sdk} ${tag}>`;
-  const note = copied === 'success' ? '' : `\n:warning: Copy to GitHub Packages ${ended(copied)}.`;
+  const notes = [
+    ...(copied === 'success' ? [] : [`Copy to GitHub Packages ${ended(copied)}`]),
+    // A release candidate does not change the site.
+    ...(prerelease || reference === 'success'
+      ? []
+      : [`Deployment of the API reference ${ended(reference)}`]),
+  ];
+  const note = notes.map((text) => `\n:warning: ${text}.`).join('');
   return {
     text: `:rocket: ${sdk} ${tag} is available on maven.permit.io.`,
     blocks: [section(`:rocket: *${kind}*\n${pom} · ${link}${note}`), contextBlock(context)],

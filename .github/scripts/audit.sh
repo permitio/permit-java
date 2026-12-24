@@ -5,5 +5,6 @@ set -euo pipefail
 report=${1:?Usage: audit.sh OUTPUT.json}
 status=0
 "$RUNNER_TEMP/osv-scanner" scan source --lockfile gradle.lockfile \
+  --lockfile api-specs/gradle.lockfile --lockfile strict-nullness/gradle.lockfile \
   --all-packages --format json >"$report" || status=$?
 node .github/scripts/osv-audit.ts "$report" "$status"

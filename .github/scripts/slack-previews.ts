@@ -5,6 +5,8 @@ import { RELEASE_PREVIEWS } from '#ci/release-previews.ts';
 import { SECURITY_PREVIEWS } from '#ci/security-previews.ts';
 import { posted, recordingIo } from '#ci/slack-testing.ts';
 import { type Io, type SlackPayload, validatePayload } from '#ci/slack.ts';
+import { DRIFT_PREVIEWS } from '#ci/spec-drift-previews.ts';
+import { SWEEP_PREVIEWS } from '#ci/sweep-previews.ts';
 
 export interface MessagePreview {
   readonly name: string;
@@ -19,7 +21,12 @@ export interface MessagePreview {
   }[];
 }
 
-export const MESSAGES: readonly MessagePreview[] = [...SECURITY_PREVIEWS, ...RELEASE_PREVIEWS];
+export const MESSAGES: readonly MessagePreview[] = [
+  ...SECURITY_PREVIEWS,
+  ...RELEASE_PREVIEWS,
+  ...SWEEP_PREVIEWS,
+  ...DRIFT_PREVIEWS,
+];
 
 interface Preview {
   readonly message: string;

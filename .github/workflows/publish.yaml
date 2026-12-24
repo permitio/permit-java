@@ -337,9 +337,30 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
         run: bash .github/scripts/github-packages.sh
 
+  reference:
+    # The site shows the newest final version. Nothing waits for it.
+    needs: verify
+    if: ${{ !github.event.release.prerelease }}
+    permissions:
+      attestations: read
+      contents: read
+      id-token: write
+      pages: write
+    # The relative reference always resolves to the caller's commit.
+    uses: ./.github/workflows/reference.yml # zizmor: ignore[self-repository]
+
   notify:
     name: Notify Slack
-    needs: [validate, build, sign, test-signed, check-approval, publish, verify, github-packages]
+    needs:
+      - validate
+      - build
+      - sign
+      - test-signed
+      - check-approval
+      - publish
+      - verify
+      - github-packages
+      - reference
     if: ${{ always() && github.event_name == 'release' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -373,6 +394,7 @@ jobs:
           PUBLISH_RESULT: ${{ needs.publish.result }}
           VERIFY_RESULT: ${{ needs.verify.result }}
           GITHUB_PACKAGES_RESULT: ${{ needs.github-packages.result }}
+          REFERENCE_RESULT: ${{ needs.reference.result }}
           ARTIFACT_ID: ${{ needs.validate.outputs.artifact }}
           RELEASE_TAG: ${{ github.event.release.tag_name }}
           RELEASE_NAME: ${{ github.event.release.name }}

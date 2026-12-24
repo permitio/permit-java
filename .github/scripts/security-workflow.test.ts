@@ -76,15 +76,13 @@ test('Dependabot reports the oldest open pull request in days', (context) => {
   });
   const result = run('dependabot-queue.sh');
   assert.equal(result.status, 0, result.log);
-  assert.match(result.output, /open<<[^\n]+\n2\n/u);
-  assert.match(result.output, /oldest_days<<[^\n]+\n9\n/u);
+  assert.equal(result.output, 'open=2\noldest_days=9\n');
 });
 
 test('an empty Dependabot queue has no oldest date', (context) => {
   const result = tools(context, { gh: "echo '[]'" })('dependabot-queue.sh');
   assert.equal(result.status, 0, result.log);
-  assert.match(result.output, /open<<[^\n]+\n0\n/u);
-  assert.match(result.output, /oldest_days<<[^\n]+\n\n/u);
+  assert.equal(result.output, 'open=0\noldest_days=\n');
 });
 
 for (const command of ['exit 1', "echo '{}'", "echo '[{}]'"]) {

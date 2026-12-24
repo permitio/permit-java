@@ -1,0 +1,78 @@
+// Build-time checks of the pinned API specs in specs/. This project is never published.
+plugins {
+    id 'java'
+}
+
+dependencyLocking {
+    lockAllConfigurations()
+    lockMode = LockMode.STRICT
+}
+
+dependencies {
+    implementation libs.gson
+    constraints {
+        // The versions that the SDK verifies too.
+        implementation libs.error.prone.annotations
+        testImplementation libs.jspecify
+    }
+    // The formatter of the root project. It formats the generated models.
+    runtimeOnly(variantOf(libs.google.java.format) { classifier('all-deps') }) { transitive = false }
+    testImplementation libs.junit.jupiter
+    testRuntimeOnly libs.junit.platform.launcher
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = 17
+    options.compilerArgs.addAll(['-Xlint:all', '-Werror'])
+}
+
+def specs = layout.projectDirectory.dir('specs')
+
+tasks.named('test') {
+    useJUnitPlatform()
+    inputs.dir(specs)
+    systemProperty 'specs.dir', specs.asFile.path
+}
+
+tasks.register('checkSpecs', JavaExec) {
+    group = 'verification'
+    description = 'Check the pinned specs, their corrections and the operation registry.'
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'io.permit.specs.CheckSpecs'
+    args specs.asFile.path
+}
+
+tasks.register('refreshSpec', JavaExec) {
+    description = 'Pin the current version of one spec. See README.md.'
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'io.permit.specs.RefreshSpec'
+    args specs.asFile.path
+    args providers.gradleProperty('spec').getOrElse('')
+    args providers.gradleProperty('pdpImage').getOrElse('')
+}
+
+tasks.register('compareLiveSpecs', JavaExec) {
+    description = 'Report how the published specs differ from the pinned ones. See README.md.'
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'io.permit.specs.CompareLiveSpecs'
+    args specs.asFile.path
+    args providers.gradleProperty('outputFile').getOrElse('')
+    args providers.gradleProperty('summaryFile').getOrElse('')
+}
+
+[generateModels: 'Write the models of io.permit.client.model from the pinned spec.',
+ checkModels: 'Fail if the committed models differ from the pinned spec.'].each { name, text ->
+    tasks.register(name, JavaExec) {
+        group = 'verification'
+        description = text
+        classpath = sourceSets.main.runtimeClasspath
+        mainClass = 'io.permit.specs.GenerateModels'
+        args name == 'generateModels' ? 'write' : 'check', specs.asFile.path, rootDir.path
+        ['api', 'code', 'file', 'main', 'parser', 'tree', 'util'].each { pkg ->
+            jvmArgs "--add-exports=jdk.compiler/com.sun.tools.javac.${pkg}=ALL-UNNAMED"
+        }
+    }
+}
+
+tasks.named('check') { dependsOn 'checkSpecs', 'checkModels' }

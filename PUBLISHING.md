@@ -5,12 +5,9 @@ The [release workflow](.github/workflows/publish.yaml) publishes the SDK to
 repository [permitio/maven](https://github.com/permitio/maven). The workflow runs when a GitHub
 release is published. Pull requests and merges run checks without publishing.
 
-The artifact depends on the major version. The workflow reads it from `settings.gradle`.
-
-| Artifact                    | Versions | Oldest Java |
-| --------------------------- | -------- | ----------- |
-| `io.permit:permit-sdk-java` | 2.x      | 8           |
-| `io.permit:permit-java`     | 3.x      | 17          |
+The artifact is `io.permit:permit-java`, which needs Java 17. The workflow reads its name from
+`settings.gradle`. The artifact of 2.x, `io.permit:permit-sdk-java`, is deprecated and gets no more
+releases.
 
 ## Inspect the build locally
 
@@ -25,15 +22,17 @@ Inspect the unsigned artifacts in `build/staging/io/permit/` and the API documen
 
 ## Prepare a release
 
-1. Set the default version in `build.gradle`, such as `2.3.0-local` for 2.3.0.
+1. Set the default version in `build.gradle`, such as `3.1.0-local` for 3.1.0. For a final version,
+   also set it in the install instructions of the [README](README.md) and in the command of the
+   [security policy](SECURITY.md#verifying-a-release).
 2. Add notes to the [changelog](CHANGELOG.md) under a heading with the version, such as
-   `## 2.3.0`. Release candidates use the heading of the final version.
+   `## 3.1.0`. Release candidates use the heading of the final version.
 3. Merge to `master`, or to a `release/*` branch for a maintenance release. Wait for `CI`.
    Create such a branch from a commit of `master`, since `CI` fails if it starts with others.
 4. Run a [rehearsal](#rehearse-a-release).
 5. Publish a GitHub release. Name the tag after the version with no leading `v`, such as
-   `2.3.0` or `3.0.0-rc.1`. Mark a release candidate as a prerelease. For a maintenance
-   release, clear **Set as the latest release** if a newer major version exists.
+   `3.1.0` or `3.1.0-rc.1`. Mark a release candidate as a prerelease. For a maintenance
+   release, clear **Set as the latest release** if a newer version exists.
 
 ## What the workflow does
 
@@ -49,6 +48,7 @@ Inspect the unsigned artifacts in `build/staging/io/permit/` and the API documen
 | `publish`         | Attests the files and merges them into `permitio/maven` with a pull request |
 | `verify`          | Downloads from `https://maven.permit.io` and repeats the consumer projects  |
 | `github-packages` | Copies the files to GitHub Packages                                         |
+| `reference`       | Deploys the Javadoc of a final version to GitHub Pages                      |
 | `notify`          | Posts the outcome to Slack                                                  |
 
 `test-signed` has no credentials, so the code that Gradle and Maven download never runs next to the
@@ -57,15 +57,30 @@ signing key or the token for `permitio/maven`. `publish` uses only files with th
 One commit adds all files of a version and lists it in `maven-metadata.xml`, so a version is
 published completely or not at all. The [check][maven-check] of `permitio/maven` verifies the
 attestation of each file and signature, and refuses a change to a published file. Its workflow then
-approves the pull request, and `publish` merges it. A release candidate can be `latest` in the list but never `release`. Gradle's
-`latest.release` and `2.+` and Maven's version ranges ignore that and can select a release
-candidate, so tell users to pin an exact version.
+approves the pull request, and `publish` merges it. A release candidate can be `latest` in the list
+but never `release`. Gradle's `latest.release` and `3.+` and Maven's version ranges ignore that and
+can select a release candidate, so tell users to pin an exact version.
 
 The deployment to GitHub Pages takes a few minutes, and caches can keep the old list for 10 more.
 `verify` waits up to 25 minutes.
 
 `github-packages` starts after the second approval, even if `publish` then fails. Its own
 failure appears in the Slack message but does not stop the release.
+
+### The API reference
+
+`https://permitio.github.io/permit-java/` shows the Javadoc of the newest final version. The
+[reference workflow](.github/workflows/reference.yml) takes the `-javadoc.jar` from
+`https://maven.permit.io`, verifies its attestation and deploys its pages. A release candidate does
+not change the site, and a maintenance release of an older line keeps the newest version there. A
+failure appears in the Slack message and does not stop the release. Then rerun the failed jobs, or
+start the deployment by hand:
+
+```sh
+gh workflow run reference.yml --ref master
+```
+
+Pull requests build the Javadoc without deploying it, and fail on a warning.
 
 ### The two approvals
 
@@ -89,7 +104,7 @@ gh workflow run publish.yaml --ref master
 ```
 
 A manual run is always a rehearsal. It uses a version of its own, such as
-`2.3.0-rehearsal.<run ID>`, so its files never conflict with the real release. It needs the
+`3.1.0-rehearsal.<run ID>`, so its files never conflict with the real release. It needs the
 first approval, then signs and tests that version and stops. The second approval, attestations,
 `permitio/maven`, GitHub Packages and Slack are not part of it. The script that publishes also
 refuses a rehearsal version. A rehearsal does not wait for a release or hold one up.
@@ -140,7 +155,10 @@ An administrator does these steps by hand, in this order.
    the rule there that restricts who creates branches, and of no other rule.
 6. Check that `permitio/maven` has the settings in its [README][maven], and that only administrators
    can create version tags here. The attestations are only as good as these tags.
-7. Add the variable and the secrets below. Do this last, so that an unprotected environment never
+7. For the API reference, open **Settings**, **Pages** and choose **GitHub Actions** as the source.
+   In the `github-pages` environment, allow deployments from `master` and from version tags
+   (`[0-9]*`) only.
+8. Add the variable and the secrets below. Do this last, so that an unprotected environment never
    has them.
 
 | Name                     | Type     | Environment       | Value                             |

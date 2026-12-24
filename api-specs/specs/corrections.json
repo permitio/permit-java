@@ -1,0 +1,722 @@
+{
+  "corrections": [
+    {
+      "id": "elements-login-missing",
+      "spec": "control-plane",
+      "ticket": "PER-16342",
+      "reason": "The spec leaves out the Elements login route, which every Permit SDK calls. Its two models were checked against the API by the Node SDK on 2026-12-15, and the null fields of the reply on 2026-12-22.",
+      "changes": [
+        {
+          "path": "/paths/~1v2~1auth~1elements_login_as",
+          "value": {
+            "post": {
+              "operationId": "elements_login_as",
+              "parameters": [
+                {
+                  "in": "cookie",
+                  "name": "permit_session",
+                  "required": false,
+                  "schema": {
+                    "type": "string"
+                  }
+                }
+              ],
+              "requestBody": {
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/UserLoginRequestInput"
+                    }
+                  }
+                },
+                "required": true
+              },
+              "responses": {
+                "200": {
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/EmbeddedLoginRequestOutput"
+                      }
+                    }
+                  }
+                },
+                "422": {
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/HTTPValidationError"
+                      }
+                    }
+                  }
+                }
+              },
+              "security": [
+                {
+                  "HTTPBearer": []
+                }
+              ],
+              "tags": [
+                "Authentication"
+              ]
+            }
+          }
+        },
+        {
+          "path": "/components/schemas/EmbeddedLoginRequestOutput",
+          "value": {
+            "properties": {
+              "element_bearer_token": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "error": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "error_code": {
+                "anyOf": [
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "extra": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "redirect_url": {
+                "type": "string"
+              },
+              "token": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "redirect_url"
+            ],
+            "type": "object"
+          }
+        },
+        {
+          "path": "/components/schemas/UserLoginRequestInput",
+          "value": {
+            "properties": {
+              "tenant_id": {
+                "type": "string"
+              },
+              "user_id": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "user_id",
+              "tenant_id"
+            ],
+            "type": "object"
+          }
+        }
+      ]
+    },
+    {
+      "id": "bulk-operations-tag-twice",
+      "spec": "control-plane",
+      "ticket": "PER-16342",
+      "reason": "OpenAPI requires unique tag names, and the spec declares Bulk Operations twice.",
+      "changes": [
+        {
+          "path": "/tags/19",
+          "expect": {
+            "description": "None",
+            "name": "Bulk Operations"
+          }
+        }
+      ]
+    },
+    {
+      "id": "fields-never-returned",
+      "spec": "control-plane",
+      "ticket": "PER-16342",
+      "reason": "The spec marks these fields hidden_from_schema, and the API leaves them out of every reply.",
+      "changes": [
+        {
+          "path": "/components/schemas/AuditLogModel/properties/raw_data",
+          "expect": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OPAEngineDecisionLog"
+              },
+              {
+                "$ref": "#/components/schemas/AVPEngineDecisionLog"
+              },
+              {
+                "$ref": "#/components/schemas/GenericEngineDecisionLog"
+              },
+              {
+                "$ref": "#/components/schemas/DummyEngineModel"
+              }
+            ],
+            "hidden_from_schema": true,
+            "title": "Raw Data"
+          }
+        },
+        {
+          "path": "/components/schemas/AuditLogModel/properties/created_at",
+          "expect": {
+            "format": "date-time",
+            "hidden_from_schema": true,
+            "title": "Created At",
+            "type": "string"
+          }
+        },
+        {
+          "path": "/components/schemas/DetailedAuditLogModel/properties/created_at",
+          "expect": {
+            "format": "date-time",
+            "hidden_from_schema": true,
+            "title": "Created At",
+            "type": "string"
+          }
+        },
+        {
+          "path": "/components/schemas/PDPConfigRead/properties/opal_server_access_token",
+          "expect": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "hidden_from_schema": true,
+            "title": "Opal Server Access Token"
+          }
+        },
+        {
+          "path": "/components/schemas/RelationBlockRead/properties/relation_name",
+          "expect": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "a more descriptive name for the relation",
+            "hidden_from_schema": true,
+            "title": "Relation Name"
+          }
+        }
+      ]
+    },
+    {
+      "id": "relation-block-resource-id",
+      "spec": "control-plane",
+      "ticket": "PER-16342",
+      "reason": "The API returns the ID of the related resource here, not the ID of the relation.",
+      "changes": [
+        {
+          "path": "/components/schemas/RelationBlockRead/properties/resource_id/description",
+          "expect": "Unique id of the relation",
+          "value": "Unique id of the related resource"
+        }
+      ]
+    },
+    {
+      "id": "group-assignment-key-form",
+      "spec": "control-plane",
+      "ticket": "PER-16342",
+      "reason": "The operation takes the instance key alone, or the ID, not resource:instance.",
+      "changes": [
+        {
+          "path": "/components/schemas/GroupAssignment/properties/group_instance_key/description",
+          "expect": "Either the unique id of the resource instance that that the group belongs to, or the URL-friendly key of the <resource_key:resource_instance_key> (i.e: file:my_file)",
+          "value": "Either the unique id of the group, or its resource instance key alone, such as `support`, not `team:support`."
+        }
+      ]
+    },
+    {
+      "id": "group-key-form",
+      "spec": "control-plane",
+      "ticket": "PER-17518",
+      "reason": "The API returns the key of a group without its resource type, and also takes it so when it creates one. In a path, it reads a key without a type as one of the type group.",
+      "changes": [
+        {
+          "path": "/components/schemas/GroupCreate/properties/group_instance_key/description",
+          "expect": "Either the unique id of the resource instance that that the group belongs to, or the URL-friendly key of the <resource_key:resource_instance_key> (i.e: file:my_file)",
+          "value": "The key of the new group without its resource type, such as `support`, not `team:support`."
+        },
+        {
+          "path": "/components/schemas/GroupRead/properties/group_instance_key/description",
+          "expect": "Either the unique id of the resource instance that that the group belongs to, or the URL-friendly key of the <resource_key:resource_instance_key> (i.e: file:my_file)",
+          "value": "The key of the group without its resource type, such as `support`. A call takes the key alone only for a group of the type `group`. For another type, put the type in front, such as `team:support`."
+        },
+        {
+          "path": "/components/schemas/GroupReadSchema/properties/group_instance_key/description",
+          "expect": "Either the unique id of the resource instance that that the group belongs to, or the URL-friendly key of the <resource_key:resource_instance_key> (i.e: file:my_file)",
+          "value": "The key of the group without its resource type, such as `support`. A call takes the key alone only for a group of the type `group`. For another type, put the type in front, such as `team:support`."
+        }
+      ]
+    },
+    {
+      "id": "group-role-instance-key",
+      "spec": "control-plane",
+      "ticket": "PER-17518",
+      "reason": "The API reads an ID as the key of a new instance when it assigns the role.",
+      "changes": [
+        {
+          "path": "/components/schemas/GroupAddRole/properties/resource_instance/description",
+          "expect": "The resource instance key or id that the role belongs to.",
+          "value": "The key of the resource instance that the role is for, not its ID."
+        }
+      ]
+    },
+    {
+      "id": "tuple-tenant-text",
+      "spec": "control-plane",
+      "ticket": "PER-21984",
+      "reason": "The text says which tenant to give if one of the instances exists.",
+      "changes": [
+        {
+          "path": "/components/schemas/RelationshipTupleCreate/properties/tenant/description",
+          "expect": "The tenant the subject and object belong to. Required when neither resource instance exists yet - both are created in it. When exactly one exists, a tenant that disagrees with that instance's tenant is rejected; when both exist it is ignored, since each instance's tenant is taken from storage. Either way both instances must end up in the same tenant or the request is rejected. Accepts a tenant key, or a tenant id except on the bulk endpoint when neither instance exists yet (there a key is required).",
+          "value": "The tenant of the subject and the object, which must be in the same tenant. It is required if neither exists, and both are then created in it. If both exist, it is not used. If only one exists, the other is created in the tenant of that one, so give that tenant or none. The API creates only an instance that you name by its type and its key, such as `document:budget`, and not one that you name by its ID. Takes a key or an ID, but `bulkCreate` takes only a key if neither exists. The tuple that `create` returns names the tenant that both are in."
+        }
+      ]
+    },
+    {
+      "id": "invite-approve-user-key",
+      "spec": "control-plane",
+      "ticket": "PER-21983",
+      "reason": "The approve of an invite creates or finds the user with this key. The key of the invite has no part in it.",
+      "changes": [
+        {
+          "path": "/components/schemas/ElementsUserInviteApprove/properties/key/description",
+          "expect": "The key of the elements user invite",
+          "value": "The key of the user to create, or of the user that exists already. This is not the key of the invite."
+        }
+      ]
+    },
+    {
+      "id": "description-wording",
+      "spec": "control-plane",
+      "ticket": "PER-16342",
+      "reason": "Typing errors in descriptions, which the models would repeat in their Javadoc.",
+      "changes": [
+        {
+          "path": "/components/schemas/ElementsUserInviteApprove/properties/email/description",
+          "expect": "The email of the user that being invited",
+          "value": "The email of the user that is being invited"
+        },
+        {
+          "path": "/components/schemas/PaginatedResult_RelationshipTupleDetailedRead_/properties/data/description",
+          "expect": "List of Relationship Tuple Detaileds",
+          "value": "List of Detailed Relationship Tuples"
+        },
+        {
+          "path": "/components/schemas/PaginatedResult_ResourceInstanceDetailedRead_/properties/data/description",
+          "expect": "List of Resource Instance Detaileds",
+          "value": "List of Detailed Resource Instances"
+        },
+        {
+          "path": "/components/schemas/TenantBlockRead/properties/attributes/description",
+          "expect": "Arbitraty tenant attributes that will be used to enforce attribute-based access control policies.",
+          "value": "Arbitrary tenant attributes that will be used to enforce attribute-based access control policies."
+        },
+        {
+          "path": "/components/schemas/data_generator_lib__schemas__schema_opal_data__DerivationSettings/properties/superseded_by_direct_role/description",
+          "expect": "If True, the derived role is superseded by a direct role.meaning role derivation is not considered if the user has a direct role.",
+          "value": "If True, the derived role is superseded by a direct role. Meaning role derivation is not considered if the user has a direct role."
+        }
+      ]
+    },
+    {
+      "id": "role-assignment-status",
+      "spec": "control-plane",
+      "ticket": "PER-16342",
+      "reason": "The API answers 201 when it assigns a role. The spec lists only 200. Measured on 2026-12-22.",
+      "changes": [
+        {
+          "path": "/paths/~1v2~1facts~1{proj_id}~1{env_id}~1role_assignments/post/responses/201",
+          "value": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoleAssignmentRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        {
+          "path": "/paths/~1v2~1facts~1{proj_id}~1{env_id}~1users~1{user_id}~1roles/post/responses/201",
+          "value": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoleAssignmentRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        }
+      ]
+    },
+    {
+      "id": "webhook-update-url",
+      "spec": "control-plane",
+      "ticket": "PER-16342",
+      "reason": "The spec calls the URL optional. The API replaces the whole webhook, so it needs the URL. Measured on 2026-12-22.",
+      "changes": [
+        {
+          "path": "/components/schemas/WebhookUpdate/required",
+          "value": [
+            "url"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pdp-authzen-unlisted",
+      "spec": "pdp-container",
+      "ticket": "PER-21954",
+      "reason": "The container serves AuthZEN, and only the cloud PDP's spec lists it. Its models are in that spec. Source: permitio/PDP at 0.9.17.",
+      "changes": [
+        {
+          "path": "/paths/~1.well-known~1authzen-configuration",
+          "value": {
+            "get": {
+              "operationId": "authzen_metadata_handler"
+            }
+          }
+        },
+        {
+          "path": "/paths/~1access~1v1~1evaluation",
+          "value": {
+            "post": {
+              "operationId": "access_evaluation_handler"
+            }
+          }
+        },
+        {
+          "path": "/paths/~1access~1v1~1evaluations",
+          "value": {
+            "post": {
+              "operationId": "access_evaluations_handler"
+            }
+          }
+        },
+        {
+          "path": "/paths/~1access~1v1~1search~1action",
+          "value": {
+            "post": {
+              "operationId": "search_action_handler"
+            }
+          }
+        },
+        {
+          "path": "/paths/~1access~1v1~1search~1resource",
+          "value": {
+            "post": {
+              "operationId": "search_resource_handler"
+            }
+          }
+        },
+        {
+          "path": "/paths/~1access~1v1~1search~1subject",
+          "value": {
+            "post": {
+              "operationId": "search_subject_handler"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "pdp-health-unlisted",
+      "spec": "pdp-container",
+      "ticket": "PER-21954",
+      "reason": "The container serves its health checks, and its spec leaves them out. Source: permitio/PDP at 0.9.17.",
+      "changes": [
+        {
+          "path": "/paths/~1health",
+          "value": {
+            "get": {
+              "operationId": "health"
+            }
+          }
+        },
+        {
+          "path": "/paths/~1healthy",
+          "value": {
+            "get": {
+              "operationId": "healthy"
+            }
+          }
+        },
+        {
+          "path": "/paths/~1ready",
+          "value": {
+            "get": {
+              "operationId": "ready"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "pdp-trino-unlisted",
+      "spec": "pdp-container",
+      "ticket": "PER-21954",
+      "reason": "The container serves the Trino integration, and its spec leaves it out. Source: permitio/PDP at 0.9.17.",
+      "changes": [
+        {
+          "path": "/paths/~1trino~1allowed",
+          "value": {
+            "post": {
+              "operationId": "trino_allowed"
+            }
+          }
+        },
+        {
+          "path": "/paths/~1trino~1batch-column-masking",
+          "value": {
+            "post": {
+              "operationId": "trino_batch_column_masking"
+            }
+          }
+        },
+        {
+          "path": "/paths/~1trino~1row-filter",
+          "value": {
+            "post": {
+              "operationId": "trino_row_filter"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "pdp-facts-unlisted",
+      "spec": "pdp-container",
+      "ticket": "PER-21954",
+      "reason": "The container forwards every facts route that its spec does not list to the API. The key x-any-method stands for each HTTP method. Source: permitio/PDP at 0.9.17.",
+      "changes": [
+        {
+          "path": "/paths/~1facts~1{full_path}",
+          "value": {
+            "x-any-method": {
+              "operationId": "forward_remaining_requests"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "pdp-user-names",
+      "spec": "pdp-container",
+      "ticket": "PER-17117",
+      "reason": "The PDP reads first_name and last_name, and drops the names that the spec lists. Measured on 2026-12-22 with permitio/pdp-v2:0.9.17.",
+      "changes": [
+        {
+          "path": "/components/schemas/User/properties/firstName",
+          "expect": {
+            "title": "Firstname",
+            "type": "string"
+          }
+        },
+        {
+          "path": "/components/schemas/User/properties/lastName",
+          "expect": {
+            "title": "Lastname",
+            "type": "string"
+          }
+        },
+        {
+          "path": "/components/schemas/User/properties/first_name",
+          "value": {
+            "title": "First Name",
+            "type": "string"
+          }
+        },
+        {
+          "path": "/components/schemas/User/properties/last_name",
+          "value": {
+            "title": "Last Name",
+            "type": "string"
+          }
+        }
+      ]
+    },
+    {
+      "id": "pdp-user-permissions-required",
+      "spec": "pdp-container",
+      "ticket": "PER-21957",
+      "reason": "Every entry of a user permissions reply has permissions: the PDP fails when the policy leaves them out. Measured on 2026-12-22 with permitio/pdp-v2:0.9.17.",
+      "changes": [
+        {
+          "path": "/components/schemas/_UserPermissionsResult/required",
+          "value": [
+            "permissions"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "attribute-filter-text",
+      "spec": "control-plane",
+      "ticket": "PER-21965",
+      "reason": "The texts name a query parameter. A caller of the SDK uses an option for it.",
+      "changes": [
+        {
+          "path": "/components/schemas/ResourceActionCreate/properties/attributes/description",
+          "expect": "optional dictionary of key-value pairs that can be used to store arbitrary metadata about this action. This metadata can be used to filter actions using query parameters with attr_ prefix",
+          "value": "optional dictionary of key-value pairs that can be used to store arbitrary metadata about this action. To filter a list by them, see `ResourceActionListOptions`."
+        },
+        {
+          "path": "/components/schemas/ResourceActionGroupCreate/properties/attributes/description",
+          "expect": "optional dictionary of key-value pairs that can be used to store arbitrary metadata about this action group. This metadata can be used to filter action groups using query parameters with attr_ prefix",
+          "value": "optional dictionary of key-value pairs that can be used to store arbitrary metadata about this action group. To filter a list by them, see `ResourceActionGroupListOptions`."
+        },
+        {
+          "path": "/components/schemas/ResourceActionGroupRead/properties/attributes/description",
+          "expect": "optional dictionary of key-value pairs that can be used to store arbitrary metadata about this action group. This metadata can be used to filter action groups using query parameters with attr_ prefix",
+          "value": "optional dictionary of key-value pairs that can be used to store arbitrary metadata about this action group. To filter a list by them, see `ResourceActionGroupListOptions`."
+        },
+        {
+          "path": "/components/schemas/ResourceActionGroupUpdate/properties/attributes/description",
+          "expect": "optional dictionary of key-value pairs that can be used to store arbitrary metadata about this action group. This metadata can be used to filter action groups using query parameters with attr_ prefix",
+          "value": "optional dictionary of key-value pairs that can be used to store arbitrary metadata about this action group. To filter a list by them, see `ResourceActionGroupListOptions`."
+        },
+        {
+          "path": "/components/schemas/ResourceActionRead/properties/attributes/description",
+          "expect": "optional dictionary of key-value pairs that can be used to store arbitrary metadata about this action. This metadata can be used to filter actions using query parameters with attr_ prefix",
+          "value": "optional dictionary of key-value pairs that can be used to store arbitrary metadata about this action. To filter a list by them, see `ResourceActionListOptions`."
+        },
+        {
+          "path": "/components/schemas/ResourceActionUpdate/properties/attributes/description",
+          "expect": "optional dictionary of key-value pairs that can be used to store arbitrary metadata about this action. This metadata can be used to filter actions using query parameters with attr_ prefix",
+          "value": "optional dictionary of key-value pairs that can be used to store arbitrary metadata about this action. To filter a list by them, see `ResourceActionListOptions`."
+        },
+        {
+          "path": "/components/schemas/ResourceCreate/properties/type_attributes/description",
+          "expect": "optional dictionary of key-value pairs that can be used to store arbitrary metadata about this resource. This metadata can be used to filter resource using query parameters with attr_ prefix",
+          "value": "optional dictionary of key-value pairs that can be used to store arbitrary metadata about this resource. To filter a list by them, see `ResourceListOptions`."
+        },
+        {
+          "path": "/components/schemas/ResourceRead/properties/type_attributes/description",
+          "expect": "optional dictionary of key-value pairs that can be used to store arbitrary metadata about this resource. This metadata can be used to filter resource using query parameters with attr_ prefix",
+          "value": "optional dictionary of key-value pairs that can be used to store arbitrary metadata about this resource. To filter a list by them, see `ResourceListOptions`."
+        },
+        {
+          "path": "/components/schemas/ResourceReplace/properties/type_attributes/description",
+          "expect": "optional dictionary of key-value pairs that can be used to store arbitrary metadata about this resource. This metadata can be used to filter resource using query parameters with attr_ prefix",
+          "value": "optional dictionary of key-value pairs that can be used to store arbitrary metadata about this resource. To filter a list by them, see `ResourceListOptions`."
+        },
+        {
+          "path": "/components/schemas/ResourceUpdate/properties/type_attributes/description",
+          "expect": "optional dictionary of key-value pairs that can be used to store arbitrary metadata about this resource. This metadata can be used to filter resource using query parameters with attr_ prefix",
+          "value": "optional dictionary of key-value pairs that can be used to store arbitrary metadata about this resource. To filter a list by them, see `ResourceListOptions`."
+        },
+        {
+          "path": "/components/schemas/RoleCreate/properties/attributes/description",
+          "expect": "optional dictionary of key-value pairs that can be used to store arbitrary metadata about this role. This metadata can be used to filter role using query parameters with attr_ prefix, currently supports only 'equals' operator",
+          "value": "optional dictionary of key-value pairs that can be used to store arbitrary metadata about this role. To filter a list by them, see `RoleListOptions`."
+        },
+        {
+          "path": "/components/schemas/RoleCreateBulk/properties/attributes/description",
+          "expect": "optional dictionary of key-value pairs that can be used to store arbitrary metadata about this role. This metadata can be used to filter role using query parameters with attr_ prefix, currently supports only 'equals' operator",
+          "value": "optional dictionary of key-value pairs that can be used to store arbitrary metadata about this role. To filter a list by them, see `RoleListOptions`."
+        },
+        {
+          "path": "/components/schemas/RoleRead/properties/attributes/description",
+          "expect": "optional dictionary of key-value pairs that can be used to store arbitrary metadata about this role. This metadata can be used to filter role using query parameters with attr_ prefix, currently supports only 'equals' operator",
+          "value": "optional dictionary of key-value pairs that can be used to store arbitrary metadata about this role. To filter a list by them, see `RoleListOptions`."
+        },
+        {
+          "path": "/components/schemas/RoleUpdate/properties/attributes/description",
+          "expect": "optional dictionary of key-value pairs that can be used to store arbitrary metadata about this role. This metadata can be used to filter role using query parameters with attr_ prefix, currently supports only 'equals' operator",
+          "value": "optional dictionary of key-value pairs that can be used to store arbitrary metadata about this role. To filter a list by them, see `RoleListOptions`."
+        }
+      ]
+    },
+    {
+      "id": "resource-role-filter-text",
+      "spec": "control-plane",
+      "ticket": "PER-21965",
+      "reason": "The list of the roles of a resource has no filter by attribute. Read in the source of the API on 2026-12-23.",
+      "changes": [
+        {
+          "path": "/components/schemas/ResourceRoleCreate/properties/attributes/description",
+          "expect": "optional dictionary of key-value pairs that can be used to store arbitrary metadata about this role. This metadata can be used to filter role using query parameters with attr_ prefix, currently supports only 'equals' operator",
+          "value": "optional dictionary of key-value pairs that can be used to store arbitrary metadata about this role."
+        },
+        {
+          "path": "/components/schemas/ResourceRoleRead/properties/attributes/description",
+          "expect": "optional dictionary of key-value pairs that can be used to store arbitrary metadata about this role. This metadata can be used to filter role using query parameters with attr_ prefix, currently supports only 'equals' operator",
+          "value": "optional dictionary of key-value pairs that can be used to store arbitrary metadata about this role."
+        },
+        {
+          "path": "/components/schemas/ResourceRoleUpdate/properties/attributes/description",
+          "expect": "optional dictionary of key-value pairs that can be used to store arbitrary metadata about this role. This metadata can be used to filter role using query parameters with attr_ prefix, currently supports only 'equals' operator",
+          "value": "optional dictionary of key-value pairs that can be used to store arbitrary metadata about this role."
+        },
+        {
+          "path": "/components/schemas/RoleBlockEditable/properties/attributes/description",
+          "expect": "optional dictionary of key-value pairs that can be used to store arbitrary metadata about this role. This metadata can be used to filter role using query parameters with attr_ prefix, currently supports only 'equals' operator",
+          "value": "optional dictionary of key-value pairs that can be used to store arbitrary metadata about this role."
+        }
+      ]
+    },
+    {
+      "id": "guard-project-key",
+      "spec": "control-plane",
+      "ticket": "PER-21980",
+      "reason": "The API also takes the key of the project. Read in the source of the API on 2026-12-23.",
+      "changes": [
+        {
+          "path": "/components/schemas/PolicyGuardScopeAssociate/properties/project_id/description",
+          "expect": "The unique identifier of the project of this policy scope.",
+          "value": "The key or ID of the project."
+        },
+        {
+          "path": "/components/schemas/PolicyGuardScopeDetailCreate/properties/project_id/description",
+          "expect": "The unique identifier of the project of this policy scope.",
+          "value": "The key or ID of the project."
+        }
+      ]
+    }
+  ]
+}

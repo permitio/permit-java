@@ -66,7 +66,7 @@ describe('Slack previews', () => {
       assert.equal(last.if, "${{ always() && steps.post.outcome != 'success' }}", target);
       assert.ok(!last['continue-on-error'], target);
       const secret =
-        workflow === 'security.yml'
+        workflow === 'security.yml' || workflow === 'spec-drift.yml'
           ? 'PERMITIO_SECURITY_ALERTS_SLACK_WEBHOOK_URL'
           : 'PERMITIO_RND_SLACK_WEBHOOK_URL';
       const expression = `\${{ secrets.${secret} }}`;
