@@ -7,6 +7,8 @@ This history covers stable numbered versions. Version 2.3.0 and later are on
 
 ## 2.3.0
 
+**Not released yet.** The current version is 2.2.5 on Maven Central.
+
 - The SDK moved to `https://maven.permit.io` and is no longer published to Maven Central.
   Add the repository as shown in the [install instructions](README.md#install). The
   coordinates `io.permit:permit-sdk-java` stay the same.
