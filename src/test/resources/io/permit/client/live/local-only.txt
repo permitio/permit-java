@@ -1,0 +1,33 @@
+# Public methods that the live scenarios cannot call in CI. LiveCoverageTest fails for a method that
+# has neither a scenario nor a line here, and for a line whose method has a scenario.
+#
+# One method on a line: <Type>.<method> <reason> <phase>. The phase is that of the local test harness
+# which covers the method instead. The reasons are:
+#
+#   org-key              It needs an organization-level API key, which CI does not have.
+#   account-level-write  It changes the account outside the scratch environment.
+#   needs-pdp-id         It needs the ID of a PDP of the account.
+#   unverified-response  CI cannot check the reply.
+
+ApiKeysService.all org-key api.api_keys
+ApiKeysService.create org-key api.api_keys
+ApiKeysService.delete org-key api.api_keys
+ApiKeysService.get org-key api.api_keys
+ApiKeysService.list org-key api.api_keys
+ApiKeysService.rotateSecret org-key api.api_keys
+PolicyGuardsService.allRules org-key api.policy_guards
+PolicyGuardsService.allScopes org-key api.policy_guards
+PolicyGuardsService.associateProject org-key api.policy_guards
+PolicyGuardsService.createRule org-key api.policy_guards
+PolicyGuardsService.createScope org-key api.policy_guards
+PolicyGuardsService.deleteRule org-key api.policy_guards
+PolicyGuardsService.deleteScope org-key api.policy_guards
+PolicyGuardsService.disassociateProject org-key api.policy_guards
+PolicyGuardsService.getScope org-key api.policy_guards
+PolicyGuardsService.listRules org-key api.policy_guards
+PolicyGuardsService.listScopes org-key api.policy_guards
+ProjectsService.all org-key api.projects
+ProjectsService.create org-key api.projects
+ProjectsService.delete account-level-write api.projects
+ProjectsService.list org-key api.projects
+ProjectsService.update account-level-write api.projects

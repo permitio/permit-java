@@ -78,6 +78,32 @@ test('this checkout declares a version that has a changelog entry', () => {
   assert.ok(readFileSync(join(root, 'CHANGELOG.md'), 'utf8').includes(`\n## ${version}\n`));
 });
 
+test('the SBOM names the dependencies and the copy of Gson in the JAR', () => {
+  const root = join(SCRIPTS, '../..');
+  const catalog = readFileSync(join(root, 'gradle/libs.versions.toml'), 'utf8');
+  const versionOf = (library: string) =>
+    new RegExp(`^${library} = ".*:([^:"]+)"$`, 'mu').exec(catalog)?.[1];
+  const sbom = JSON.parse(
+    execFileSync('bash', ['.github/scripts/sbom.sh', 'permit-java', '3.0.0', 'gradle.lockfile'], {
+      cwd: root,
+      encoding: 'utf8',
+    }),
+  );
+  assert.deepEqual(sbom.metadata.component, {
+    type: 'library',
+    group: 'io.permit',
+    name: 'permit-java',
+    version: '3.0.0',
+  });
+  assert.deepEqual(
+    sbom.components.map((component: { purl: string }) => component.purl),
+    [
+      `pkg:maven/com.google.code.gson/gson@${versionOf('gson')}`,
+      `pkg:maven/org.jspecify/jspecify@${versionOf('jspecify')}`,
+    ],
+  );
+});
+
 const PASSED = { app: { slug: 'github-actions' }, conclusion: 'success' };
 
 /** A repository with a commit on master, one on release/3.0 and one on neither. */

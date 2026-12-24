@@ -5,9 +5,69 @@ This history covers stable numbered versions. Version 2.3.0 and later are on
 [GitHub tags][tags] for prereleases and intermediate builds, and the
 [migration guide](MIGRATION.md) for breaking changes.
 
+## 3.0.0
+
+- The SDK requires Java 17 and moves to the `io.permit:permit-java` artifact and the
+  `io.permit.client` package. The [migration guide](MIGRATION.md#from-2x-to-30) lists each change
+  with an ID, and starts with those that the compiler does not find.
+- The JAR is the Java module `io.permit.client`, and also works on the class path. Its only
+  dependency is the JSpecify annotations, and no longer OkHttp, Kotlin, SLF4J or Gson. It has a
+  private copy of the Gson classes that it uses, so it works next to any version of Gson.
+- Requests of `io.permit.client` use the JDK's HTTP client, with one time limit for each call and
+  retries only where sending twice is safe. See [the HTTP client](docs/http-client.md).
+- `Permit.builder()` creates a client that cannot change. `withScope` and `withTimeout` return other
+  clients on the same connections, in place of the context that 2.x changes for every caller. A list
+  comes as one `Page`, or as a `Paged` that reads pages as a loop needs them. `list()` and `all()`
+  need no options.
+- Lists of tenants, roles, resources, actions and action groups can be filtered by attributes, with
+  `attributeEquals(name, value)` of their options.
+- `factsViaPdp` sends facts through the PDP container. `waitForSync` asks it to wait until a change
+  reaches it, only for the writes that can wait, and gives the call that much more time. The PDP acts
+  on the environment of its own API key, so facts calls on a client from `withScope` then throw.
+- `Permit` has the decisions: `check`, `bulkCheck`, `filterObjects`, `checkInAllTenants`, `checkUrl`,
+  `getUserPermissions` and `getUserTenants`. Every one sends the context of the client, which 2.x
+  sends only with `check` and `checkInAllTenants`, so a policy that reads it can decide differently.
+  A reply that is not a decision throws. See [Decisions](docs/decisions.md).
+- `noDefaultTenant()` on the builder refuses a decision about a resource without a tenant, in place of
+  using the default tenant.
+- `Permit.getAuthorizedUsers` returns the users who may do an action on a resource.
+  `getLocalRoleAssignments` and `getAllLocalRoleAssignments` list the role assignments that the PDP
+  container holds, and need no options. `authZen()` has the AuthZEN evaluations, searches and metadata
+  of the PDP. `AuthZenResource.inTenant` names the tenant, for which AuthZEN has no field.
+- `PermitApiException.additionalInfo()` has the details that the API adds to some errors, such as
+  the reports of a condition set that it refuses. The message of the exception has only a short form
+  of these reports.
+- `environments().startCopy` copies an environment in a task, and can wait up to 60 seconds for its
+  end. `getCopyResult` reads the result.
+- Version 2.x, `io.permit:permit-sdk-java`, is deprecated and gets no more fixes.
+
 ## 2.3.0
 
-**Not released yet.** The current version is 2.2.5 on Maven Central.
+This version fixes [GHSA-97mx-qfph-6hvv][advisory], severity High. All earlier versions are
+affected.
+
+### Stricter checks
+
+These checks can break code that worked with 2.2.5.
+
+- API methods encode each key in the URL path as one segment. Pass keys as they are. A key that
+  your code already percent-encodes, such as `a%2Fb`, is encoded again.
+- API methods throw an `IllegalArgumentException` if such a key is empty, contains `/`, or has a
+  `.` or `..` segment. They refuse a null key too.
+- When facts are proxied through the PDP, the key of a user, tenant or resource instance also must
+  not contain a backslash, `?`, `#`, percent-encoding or a control character, or end with `;`.
+- Permission checks accept only a JSON boolean as a decision. They throw an `IOException` if a
+  successful reply has no such decision, repeats a name or is not strict JSON.
+- `checkInAllTenants` returns only the tenants that the reply allows. It throws an `IOException`
+  if an entry has no decision.
+- `getUserPermissions` and `getUserTenants` throw an `IOException` if the reply has a null entry.
+- A `Resource` with a blank type or key throws an `IllegalArgumentException`. This includes
+  `withKey("")` and `Resource.fromString("document:")`. To check the resource type, omit the key,
+  as in `document`, or pass `null`.
+- A call whose PDP, OPA or API address is unset, has a fragment, or is not an HTTP URL with a
+  host, throws an `IllegalArgumentException`.
+
+### Other changes
 
 - The SDK moved to `https://maven.permit.io` and is no longer published to Maven Central.
   Add the repository as shown in the [install instructions](README.md#install). The
@@ -70,5 +130,6 @@ This history covers stable numbered versions. Version 2.3.0 and later are on
 - **0.0.11** updated Maven Central publication.
 - **0.0.6** established the `permit-sdk-java` artifact name.
 
+[advisory]: https://github.com/permitio/permit-java/security/advisories/GHSA-97mx-qfph-6hvv
 [central]: https://central.sonatype.com/artifact/io.permit/permit-sdk-java
 [tags]: https://github.com/permitio/permit-java/tags

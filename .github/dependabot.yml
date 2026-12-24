@@ -2,20 +2,13 @@ version: 2
 updates:
   - package-ecosystem: gradle
     directory: /
-    ignore:
-      # OkHttp 5 needs a newer Kotlin than Spring Boot 2.7 and 3.0 manage, so 2.x stays on 4.x.
-      - dependency-name: 'com.squareup.okhttp3:*'
-        update-types: ['version-update:semver-major']
-      # SLF4J 2 ignores the 1.7 providers of older applications, which would lose all their logs.
-      - dependency-name: 'org.slf4j:*'
-        update-types: ['version-update:semver-major']
     schedule: { interval: weekly, day: monday }
     cooldown: { default-days: 7, semver-major-days: 14 }
     open-pull-requests-limit: 5
     commit-message: { prefix: deps }
     groups:
       gradle-tooling:
-        patterns: ['org.junit*', 'org.mockito*', 'org.jacoco*', 'com.diffplug*']
+        patterns: ['org.junit*', 'org.jacoco*']
         update-types: [minor, patch]
       gradle-minor-and-patch:
         update-types: [minor, patch]

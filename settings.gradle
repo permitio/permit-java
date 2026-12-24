@@ -3,4 +3,7 @@ dependencyResolutionManagement {
     repositories { mavenCentral() }
 }
 
-rootProject.name = 'permit-sdk-java'
+rootProject.name = 'permit-java'
+
+include 'api-specs'
+include 'strict-nullness'

@@ -26,6 +26,36 @@
           ]
         }
       ]
+    },
+    {
+      "source": {
+        "path": "api-specs/gradle.lockfile",
+        "type": "lockfile"
+      },
+      "packages": [
+        {
+          "package": {
+            "name": "org.example:Example.Client",
+            "version": "1.0.0",
+            "ecosystem": "Maven"
+          }
+        }
+      ]
+    },
+    {
+      "source": {
+        "path": "strict-nullness/gradle.lockfile",
+        "type": "lockfile"
+      },
+      "packages": [
+        {
+          "package": {
+            "name": "org.example:Example.Client",
+            "version": "1.0.0",
+            "ecosystem": "Maven"
+          }
+        }
+      ]
     }
   ]
 }

@@ -5,35 +5,29 @@ plugins {
 }
 
 group = 'io.permit'
-version = providers.gradleProperty('releaseVersion').getOrElse('2.3.0-local')
+version = providers.gradleProperty('releaseVersion').getOrElse('3.0.0-local')
 
 java {
-    sourceCompatibility = JavaVersion.VERSION_1_8
-    targetCompatibility = JavaVersion.VERSION_1_8
+    sourceCompatibility = JavaVersion.VERSION_17
+    targetCompatibility = JavaVersion.VERSION_17
     withJavadocJar()
     withSourcesJar()
 }
 
 sourceSets {
-    examples {
-        java.srcDir 'examples/src/main/java'
-        compileClasspath += main.output
-        runtimeClasspath += main.output
+    tools {
+        java.srcDir 'tools/src/main/java'
     }
-    test {
-        compileClasspath += examples.output
-        runtimeClasspath += examples.output
-    }
+    gson
 }
 
 configurations {
-    examplesImplementation.extendsFrom implementation
     formatter {
         canBeConsumed = false
         canBeResolved = true
     }
-    oldDependencies {
-        transitive = false
+    // The sources of the libraries that the JAR has a copy of. The SBOM names them.
+    bundled {
         canBeConsumed = false
         canBeResolved = true
     }
@@ -45,46 +39,101 @@ dependencyLocking {
 }
 
 dependencies {
-    // OkHttp 5 needs a newer Kotlin than Spring Boot 2.7 and 3.0 manage, so 2.x stays on 4.x.
-    // It is a runtime dependency, as in 2.2.5, so Kotlin compilers do not read its metadata.
-    implementation 'com.squareup.okhttp3:okhttp:4.12.1'
-    // Public SDK signatures expose Gson and SLF4J types.
-    api 'com.google.code.gson:gson:2.15.0'
-    // SLF4J 2 ignores the 1.7 providers of older applications, which would lose all their logs.
-    api 'org.slf4j:slf4j-api:1.7.36'
-    compileOnly 'org.jetbrains:annotations:26.1.0'
+    api libs.jspecify
+    bundled(variantOf(libs.gson) { classifier('sources') }) { transitive = false }
+    gsonCompileOnly libs.error.prone.annotations
 
+    annotationProcessor libs.error.prone.core
+    annotationProcessor libs.nullaway
+
+    testImplementation sourceSets.tools.output
+    testImplementation libs.gson
+    testImplementation libs.junit.jupiter
     constraints {
-        api 'org.jetbrains:annotations:26.1.0'
-        api 'com.google.errorprone:error_prone_annotations:2.54.0'
-        api 'org.jspecify:jspecify:1.0.1'
+        testImplementation libs.error.prone.annotations
     }
-
-    testImplementation 'org.junit.jupiter:junit-jupiter:6.1.3'
-    testRuntimeOnly 'org.junit.platform:junit-platform-launcher:6.1.3'
-    testRuntimeOnly 'org.slf4j:slf4j-simple:1.7.36'
-    // Spring Boot 2.7 manages this Kotlin, and 2.2.5 used this Gson. Applications still pin both.
-    oldDependencies 'com.google.code.gson:gson:2.9.0'
-    oldDependencies 'org.jetbrains.kotlin:kotlin-stdlib:1.6.21'
-    formatter 'com.google.googlejavaformat:google-java-format:2.0.0:all-deps@jar'
+    testRuntimeOnly libs.junit.platform.launcher
+    formatter(variantOf(libs.google.java.format) { classifier('all-deps') }) { transitive = false }
 }
 
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
-    // The library still targets Java 8, deprecated as a target in the build JDK.
-    options.compilerArgs.addAll(['-Xlint:all,-options', '-Werror'])
+    options.release = 17
+    // The API snapshot records parameter names, so that it shows two texts that change places.
+    options.compilerArgs.addAll(['-Xlint:all', '-Werror', '-parameters'])
 }
 
-tasks.named('compileJava') { options.release = 8 }
-tasks.named('compileExamplesJava') { options.release = 8 }
-// JUnit 6 runs on modern build JVMs. Only the SDK and examples target Java 8.
-tasks.named('compileTestJava') { options.release = 17 }
-[configurations.testCompileClasspath, configurations.testRuntimeClasspath].each {
-    it.attributes.attribute(TargetJvmVersion.TARGET_JVM_VERSION_ATTRIBUTE, 17)
+// Error Prone, NullAway and strict doclint check the SDK. -Werror fails on any warning.
+tasks.named('compileJava') {
+    options.compilerArgs.addAll([
+        '-Xdoclint:all/protected',
+        '-Xdoclint/package:io.permit.client,io.permit.client.*',
+        '-XDcompilePolicy=simple',
+        '--should-stop=ifError=FLOW',
+        ['-Xplugin:ErrorProne',
+         '-Xep:NullAway:ERROR',
+         '-XepOpt:NullAway:AnnotatedPackages=io.permit.client',
+         '-XepOpt:NullAway:UnannotatedSubPackages=io.permit.client.internal.gson',
+         '-XepOpt:NullAway:JSpecifyMode=true',
+         '-Xep:RequireExplicitNullMarking:ERROR'].join(' ')
+    ])
+    // Error Prone uses compiler internals, which the JDK exports only on request.
+    options.fork = true
+    def packages = { option, names ->
+        names.collect {
+            "--${option}=jdk.compiler/com.sun.tools.javac.${it}=ALL-UNNAMED".toString()
+        }
+    }
+    options.forkOptions.jvmArgs.addAll(packages('add-exports',
+        ['api', 'file', 'main', 'model', 'parser', 'processing', 'tree', 'util']))
+    options.forkOptions.jvmArgs.addAll(packages('add-opens', ['code', 'comp']))
 }
 
-def handwritten = files(sourceSets.main.allJava, sourceSets.examples.allJava, sourceSets.test.allJava)
-    .asFileTree.matching { exclude '**/openapi/models/**' }
+// Frameworks such as Spring Boot replace the version of Gson that a library asks for, and the SDK
+// needs a recent one. So the JAR has its own copy of JsonReader and JsonWriter, with all that they
+// refer to. Only the name of the package changes. A new version of Gson that needs another class
+// does not compile until the class is in this list.
+def gsonPackage = 'io.permit.client.internal.gson'
+def gsonClasses = [
+    'FormattingStyle', 'JsonArray', 'JsonElement', 'JsonIOException', 'JsonNull', 'JsonObject',
+    'JsonParseException', 'JsonPrimitive', 'JsonSyntaxException', 'Strictness', 'TypeAdapter',
+    'internal/JsonReaderInternalAccess', 'internal/LazilyParsedNumber', 'internal/LinkedTreeMap',
+    'internal/NonNullElementWrapperList', 'internal/NumberLimits', 'internal/Streams',
+    'internal/TroubleshootingGuide', 'internal/bind/JsonElementTypeAdapter',
+    'internal/bind/JsonTreeReader', 'internal/bind/JsonTreeWriter', 'stream/JsonReader',
+    'stream/JsonScope', 'stream/JsonToken', 'stream/JsonWriter', 'stream/MalformedJsonException'
+]
+def bundledFiles = configurations.bundled.elements.map { jars -> jars.collect { zipTree(it) } }
+def gsonSources = tasks.register('gsonSources', Sync) {
+    description = 'Copy the Gson classes that the SDK uses into a package of the SDK.'
+    from(bundledFiles) {
+        include gsonClasses.collect { "com/google/gson/${it}.java".toString() }
+    }
+    into layout.buildDirectory.dir('generated/sources/gson')
+    includeEmptyDirs = false
+    filteringCharset = 'UTF-8'
+    // Gradle tracks the archive, and not which files of it are copied.
+    inputs.properties(package: gsonPackage, classes: gsonClasses)
+    eachFile { it.path = it.path.replace('com/google/gson', gsonPackage.replace('.', '/')) }
+    // The licence asks for a notice in each changed file.
+    filter { line ->
+        def changed = line.replace('com.google.gson', gsonPackage)
+        line.startsWith('package ') ? "$changed // Changed by Permit.io, was: $line" : changed
+    }
+}
+sourceSets.gson.java.srcDirs = [gsonSources]
+sourceSets.main.output.dir(sourceSets.gson.java.classesDirectory, builtBy: 'compileGsonJava')
+tasks.named('compileGsonJava') {
+    // These warnings are for the authors of Gson.
+    options.compilerArgs.removeAll(['-Xlint:all', '-Werror'])
+    options.compilerArgs.add('-Xlint:none')
+}
+tasks.named('compileJava') {
+    options.compilerArgumentProviders.add(new PathArgument(
+        option: '--patch-module=io.permit.client=', files: sourceSets.gson.output.classesDirs))
+}
+
+def handwritten = files(sourceSets.main.allJava, sourceSets.test.allJava, sourceSets.tools.allJava)
 
 ['format', 'formatCheck'].each { name ->
     tasks.register(name, JavaExec) {
@@ -100,61 +149,155 @@ def handwritten = files(sourceSets.main.allJava, sourceSets.examples.allJava, so
     }
 }
 
-tasks.named('test') {
-    useJUnitPlatform { excludeTags 'integration' }
-    exclude '**/*E2ETest*.class'
-    def oldDependencies = configurations.oldDependencies
-    inputs.files(oldDependencies)
-    jvmArgumentProviders.add(
-        { ["-DoldDependencies=${oldDependencies.asPath}"] } as CommandLineArgumentProvider)
+// The manifest is lost when an application repackages the JAR, so the version is in a resource.
+tasks.named('processResources') {
+    def values = [version: project.version.toString()]
+    inputs.properties(values)
+    filesMatching('io/permit/client/internal/version.properties') { expand(values) }
+}
+tasks.withType(Test).configureEach { systemProperty 'sdk.version', project.version }
+
+// The build needs JDK 25. Set -PtestJava=17 to run the tests on another installed Java version.
+def testJava = providers.gradleProperty('testJava')
+tasks.withType(Test).configureEach {
+    if (testJava.present) {
+        javaLauncher = javaToolchains.launcherFor {
+            languageVersion = JavaLanguageVersion.of(testJava.get())
+        }
+    }
 }
 
-tasks.register('integrationTest', Test) {
-    description = 'Run the live SDK suite against a disposable Permit environment.'
+class PathArgument implements CommandLineArgumentProvider {
+    @Input
+    String option
+
+    @Classpath
+    FileCollection files
+
+    @Override
+    Iterable<String> asArguments() { [option + files.asPath] }
+}
+
+def offlineTests = { Test task ->
+    task.useJUnitPlatform()
+    // The builder reads the first three, and each JVM that a test starts prints that it got one of
+    // the last two. A developer's machine can have any of them.
+    ['PERMIT_API_KEY', 'PERMIT_API_URL', 'PERMIT_PDP_URL', 'JAVA_TOOL_OPTIONS', 'JDK_JAVA_OPTIONS']
+        .each { task.environment.remove(it) }
+    // PublishedJarTest uses the JAR, with the dependencies that an application gets.
+    task.jvmArgumentProviders.add(new PathArgument(
+        option: '-Dsdk.path=', files: files(tasks.named('jar'), configurations.runtimeClasspath)))
+    // FactsTest reads the registry, and the stand-in of the live scenarios reads the API spec.
+    task.inputs.files('api-specs/specs/operations.json', 'api-specs/specs/control-plane.json')
+        .withPathSensitivity(PathSensitivity.RELATIVE)
+    // MigrationGuideTest compares the examples of the guide with its own code.
+    task.inputs.file('MIGRATION.md').withPathSensitivity(PathSensitivity.RELATIVE)
+    // ReadmeTest compares the examples of the README with its own code.
+    task.inputs.file('README.md').withPathSensitivity(PathSensitivity.RELATIVE)
+    // ExamplesTest reads the output that each example names, and the Javadoc that links it.
+    task.inputs.files(fileTree('src/test/java/example'),
+        fileTree('src/main/java/io/permit/client') { include '*Service.java' })
+        .withPathSensitivity(PathSensitivity.RELATIVE)
+    // ServiceGuideTest compares the examples of the page with its own code.
+    task.inputs.file('docs/adding-operations.md')
+        .withPathSensitivity(PathSensitivity.RELATIVE)
+}
+tasks.named('test') { offlineTests(it) }
+
+tasks.register('testJar', Test) {
+    group = 'verification'
+    description = 'Run the offline tests against the JAR in place of the class folders.'
+    testClassesDirs = sourceSets.test.output.classesDirs
+    classpath = files(sourceSets.test.output, sourceSets.tools.output, tasks.named('jar'),
+        configurations.testRuntimeClasspath)
+    offlineTests(it)
+}
+
+// The public API of io.permit.client, as text that reviewers can read in a diff.
+[updateApiSnapshot: 'Record the public API in api/permit-java.txt.',
+ checkApiSnapshot: 'Fail if the public API differs from api/permit-java.txt.'].each { name, text ->
+    tasks.register(name, JavaExec) {
+        group = 'verification'
+        description = text
+        classpath = files(sourceSets.tools.output, sourceSets.main.runtimeClasspath)
+        mainClass = 'io.permit.tools.ApiSnapshot'
+        args name == 'updateApiSnapshot' ? 'update' : 'check'
+        args sourceSets.main.java.destinationDirectory.get().asFile, 'io.permit.client',
+            file('api/permit-java.txt')
+        dependsOn 'compileJava'
+    }
+}
+
+tasks.register('loadTest', JavaExec) {
+    group = 'verification'
+    description = 'Measure the HTTP client under load. See docs/http-client.md.'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'io.permit.client.internal.LoadTest'
+    if (testJava.present) {
+        javaLauncher = javaToolchains.launcherFor {
+            languageVersion = JavaLanguageVersion.of(testJava.get())
+        }
+    }
+}
+
+// .github/workflows/live.yml creates the environment and sets the variables. See CONTRIBUTING.md.
+tasks.register('liveTest', Test) {
+    group = 'verification'
+    description = 'Run the live scenarios in a scratch environment of Permit.'
     testClassesDirs = sourceSets.test.output.classesDirs
     classpath = sourceSets.test.runtimeClasspath
-    include '**/*E2ETest*.class'
+    include 'io/permit/client/live/*Scenarios.class'
+    if (System.getenv('PERMIT_LIVE_CLOUD_PDP') == 'true') { exclude '**/*ContainerPdp*' }
     useJUnitPlatform()
+    systemProperty 'live', 'true'
+    outputs.upToDateWhen { false }
+    testLogging { exceptionFormat = 'full' }
     doFirst {
-        if (!System.getenv('PDP_API_KEY')) {
-            throw new GradleException('Set PDP_API_KEY for the disposable environment.')
-        }
+        def missing = ['PERMIT_LIVE_API_URL', 'PERMIT_LIVE_PROJECT_ID', 'PERMIT_LIVE_PROJECT_KEY',
+                       'PERMIT_LIVE_ENV_ID', 'PERMIT_LIVE_ENV_KEY', 'PERMIT_LIVE_ENV_API_KEY']
+            .findAll { !System.getenv(it) }
+        if (missing) { throw new GradleException("Set ${missing.join(', ')}.") }
     }
 }
 
 jacoco { toolVersion = '0.8.16' }
 tasks.named('jacocoTestReport') {
     dependsOn test
+    // Without the copy of Gson.
+    classDirectories.setFrom(sourceSets.main.java.classesDirectory)
     reports { xml.required = true }
-    classDirectories.setFrom(sourceSets.main.output.asFileTree.matching {
-        exclude '**/openapi/models/**'
-    })
 }
 
 tasks.named('check') {
-    dependsOn 'formatCheck', 'jacocoTestReport', 'checkPublication'
+    dependsOn 'formatCheck', 'jacocoTestReport', 'testJar', 'checkApiSnapshot'
 }
 
 tasks.named('javadoc') {
-    exclude 'io/permit/sdk/openapi/models/**'
+    // The version is also the tag of the release.
+    def pages = 'https://github.com/permitio/permit-java/blob/' +
+        providers.gradleProperty('releaseVersion').getOrElse('master')
+    options.header = "<a href=\"${pages}/README.md\">Guide</a> " +
+        "<a href=\"${pages}/MIGRATION.md\">Upgrade</a>"
+    // Javadoc reads the internal classes from the source path, and writes no pages for them.
+    exclude 'io/permit/client/internal/**'
+    options.addStringOption('-source-path', file('src/main/java').path)
+    def gsonOutput = sourceSets.gson.output.classesDirs
+    inputs.files(gsonOutput).withNormalizer(ClasspathNormalizer)
+    options.addStringOption('-patch-module', "io.permit.client=${gsonOutput.asPath}")
     options.encoding = 'UTF-8'
-    options.addStringOption('-release', '8')
-    // Historical public APIs lack full comments. Validate all the documentation that exists.
+    options.addStringOption('-release', '17')
+    // compileJava checks for missing comments. Here that would include private fields of exceptions.
     options.addBooleanOption('Xdoclint:all,-missing', true)
     options.addBooleanOption('Werror', true)
 }
 
-[basicPermissionCheck: 'BasicPermissionCheckExample',
- advancedPermissionCheck: 'AdvancedPermissionCheckExample',
- syncUser: 'UserSyncExample'].each { name, example ->
-    tasks.register(name, JavaExec) {
-        group = 'examples'
-        classpath = sourceSets.examples.runtimeClasspath
-        mainClass = "io.permit.sdk.examples.${example}"
-    }
-}
+tasks.named('sourcesJar') { from gsonSources }
+tasks.withType(Jar).configureEach { from(files('LICENSE', 'NOTICE')) { into 'META-INF' } }
 
 tasks.named('jar') {
+    // Scanners find the copy of Gson and its version by this file.
+    from(bundledFiles) { include 'META-INF/maven/*/*/pom.properties' }
+    includeEmptyDirs = false
     manifest {
         attributes('Implementation-Title': project.name, 'Implementation-Version': project.version)
     }
@@ -169,6 +312,10 @@ publishing {
                 description = 'Java SDK for Permit.io authorization'
                 url = 'https://permit.io'
                 inceptionYear = '2021'
+                organization {
+                    name = 'Permit.io, Ltd.'
+                    url = 'https://permit.io'
+                }
                 licenses {
                     license {
                         name = 'The Apache License, Version 2.0'
@@ -200,41 +347,16 @@ publishing {
     }
 }
 
-tasks.register('checkPublication') {
-    description = 'Check that the published dependencies suit the applications that use 2.x.'
-    def pomFile = tasks.named('generatePomFileForSdkPublication').map { it.destination }
-    def moduleFile = tasks.named('generateMetadataFileForSdkPublication')
-        .map { it.outputFile.get().asFile }
-    inputs.files(pomFile, moduleFile)
-    doLast {
-        def pom = new groovy.xml.XmlSlurper().parse(pomFile.get())
-        def managed = pom.dependencyManagement.dependencies.dependency.collect { it.groupId.text() }
-        def okhttp = pom.dependencies.dependency.findAll { it.groupId == 'com.squareup.okhttp3' }
-        def variants = new groovy.json.JsonSlurper().parse(moduleFile.get()).variants
-        managed += variants.collectMany { it.dependencyConstraints ?: [] }*.group
-        def compile = variants.find { it.name == 'apiElements' }.dependencies*.group
-        def problems = managed.findAll { it in ['org.jetbrains.kotlin', 'com.squareup.okio'] }
-            .collect { "constrains $it" }
-        if (okhttp*.scope*.text() != ['runtime'] || 'com.squareup.okhttp3' in compile) {
-            problems << 'does not have OkHttp as a runtime dependency only'
-        }
-        def slf4j = pom.dependencies.dependency.findAll { it.artifactId == 'slf4j-api' }
-        def slf4jVersions = slf4j*.version*.text() + variants.collectMany { it.dependencies ?: [] }
-            .findAll { it.module == 'slf4j-api' }*.version*.requires
-        if (!slf4jVersions || slf4jVersions.any { !it.startsWith('1.7.') }) {
-            problems << 'does not have SLF4J 1.7'
-        }
-        if (problems) {
-            throw new GradleException("The publication ${problems.unique().join(', ')}.")
-        }
-    }
-}
-
 tasks.register('stage') {
     description = 'Assemble the SDK, metadata, sources and API documentation in a local repository.'
     dependsOn 'publishSdkPublicationToStagingRepository'
 }
 
-tasks.register('cleanOpenApi', Delete) {
-    delete layout.buildDirectory.dir('generated/openapi')
+// Build-time checks of the pinned API specs. See api-specs/README.md.
+['format', 'formatCheck'].each { name ->
+    tasks.named(name) {
+        args fileTree('api-specs/src') { include '**/*.java' }.files.sort()
+        args fileTree('strict-nullness/src') { include '**/*.java' }.files.sort()
+    }
 }
+tasks.named('check') { dependsOn ':api-specs:check' }

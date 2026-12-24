@@ -1,0 +1,45 @@
+plugins {
+    id 'io.spring.dependency-management' version '1.1.7' apply false
+    id 'org.jetbrains.kotlin.jvm' version '2.5.0' apply false
+}
+
+def option = { name -> providers.gradleProperty(name).get() }
+
+subprojects {
+    apply plugin: 'java'
+
+    dependencies { implementation "io.permit:${option('artifact')}:${option('sdkVersion')}" }
+
+    tasks.named('compileJava') { options.release = 17 }
+
+    tasks.register('classpath') {
+        def runtime = sourceSets.main.runtimeClasspath
+        def output = rootProject.layout.projectDirectory.file("${project.name}.txt")
+        inputs.files(runtime)
+        outputs.file(output)
+        doLast { output.asFile.text = runtime.asPath }
+    }
+}
+
+project(':kotlin') {
+    apply plugin: 'org.jetbrains.kotlin.jvm'
+
+    kotlin { compilerOptions { jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17 } }
+}
+
+project(':module') { sourceSets.main.java.srcDir rootProject.file('java') }
+
+configure(subprojects.findAll { it.name.startsWith('spring-boot-') }) {
+    apply plugin: 'io.spring.dependency-management'
+
+    def version = name - 'spring-boot-'
+    dependencyManagement {
+        imports { mavenBom "org.springframework.boot:spring-boot-dependencies:$version" }
+    }
+    // The application uses Gson too, in the version that Spring Boot chooses.
+    dependencies {
+        implementation 'org.springframework.boot:spring-boot-starter'
+        implementation 'com.google.code.gson:gson'
+    }
+    sourceSets.main.java.srcDir rootProject.file('java')
+}
