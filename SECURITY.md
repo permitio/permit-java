@@ -29,4 +29,10 @@ trusted PDP and API endpoints. Use HTTPS for remote services. Derive user keys f
 authenticated application state, validate the requested tenant and resource, and keep
 access denied when a permission check cannot complete.
 
+## Checking signatures
+
+The files of version 2.3.0 and later are signed with the key at
+<https://maven.permit.io/permit-release-key.asc>. Its fingerprint is
+`505830B38B1583642E84E1BC188D05DA3F458CA6`.
+
 [report]: https://github.com/permitio/permit-java/security/advisories/new

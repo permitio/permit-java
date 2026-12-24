@@ -149,7 +149,13 @@ An administrator does these steps by hand, in this order.
 | `MAVEN_APP_PRIVATE_KEY`  | Secret   | `release-publish` | A private key of the app          |
 
 Keep the secrets in the environments only, not in the repository, so that a job cannot read them
-without approval. Confirm that consumers can retrieve the public signing key.
+without approval. Confirm that consumers can retrieve the public signing key from
+`https://maven.permit.io/permit-release-key.asc`.
+
+`sign` stops if the key does not have the fingerprint in `GPG_SIGNING_FINGERPRINT` in the
+[release workflow](.github/workflows/publish.yaml). When you replace the key, change the fingerprint
+there and in the [security policy](SECURITY.md), and publish the new public key. Releases use the
+workflow of their tag, so merge this change before you tag a version.
 
 The token of the app is valid for an hour at most, and only for `permitio/maven`. The
 [README][maven] there describes its settings and the limits of GitHub Pages. The address

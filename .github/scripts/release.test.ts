@@ -1,7 +1,15 @@
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  cpSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test, type TestContext } from 'node:test';
@@ -221,49 +229,115 @@ test('a changed file or a replaced manifest stops the release', (context) => {
   assert.notEqual(run(), 0);
 });
 
-test('signing covers every file and keeps valid signatures', (context) => {
+/** The files of a build, throwaway keys, and a way to sign the files with them. */
+function signing(context: TestContext) {
   // GnuPG limits the length of the path to its socket, so the default folder can be too deep.
   const folder = mkdtempSync('/tmp/sign-');
   const home = join(folder, 'home');
   mkdirSync(home, { mode: 0o700 });
   const gpg = (...args: string[]) =>
-    execFileSync('gpg', ['--homedir', home, '--batch', '--pinentry-mode', 'loopback', ...args], {
-      encoding: 'utf8',
-      stdio: 'pipe',
-    });
+    execFileSync(
+      'gpg',
+      [
+        '--homedir',
+        home,
+        '--batch',
+        '--pinentry-mode',
+        'loopback',
+        '--passphrase',
+        'fixture',
+        '--armor',
+        ...args,
+      ],
+      { encoding: 'utf8', stdio: 'pipe' },
+    );
   context.after(() => {
     spawnSync('gpgconf', ['--homedir', home, '--kill', 'gpg-agent']);
     rmSync(folder, { recursive: true });
   });
-  const passphrase = ['--passphrase', 'fixture'];
-  gpg(...passphrase, '--quick-generate-key', 'test@example.com', 'ed25519', 'sign', 'never');
-  const key = gpg(...passphrase, '--armor', '--export-secret-keys');
   candidate(folder);
-  const run = () =>
-    spawnSync('bash', [join(SCRIPTS, 'sign.sh')], {
-      encoding: 'utf8',
-      env: {
-        PATH: process.env['PATH'],
-        RUNNER_TEMP: folder,
-        ARTIFACT_ID,
-        RELEASE_VERSION,
-        GPG_SIGNING_KEY: key,
-        GPG_SIGNING_PASSPHRASE: 'fixture',
-      },
-    });
-  const first = run();
-  assert.equal(first.status, 0, first.stderr);
-  const signed = join(folder, 'signed/io/permit', ARTIFACT_ID, RELEASE_VERSION);
+  return {
+    gpg,
+    signed: join(folder, 'signed/io/permit', ARTIFACT_ID, RELEASE_VERSION),
+    createKey: (name: string) => {
+      const user = `${name}@example.com`;
+      gpg('--quick-generate-key', user, 'ed25519', 'sign', 'never');
+      const fingerprint = /^fpr:+([0-9A-F]{40}):$/mu.exec(
+        gpg('--with-colons', '--list-keys', user),
+      )?.[1];
+      assert.ok(fingerprint);
+      // GnuPG signs with a subkey if there is one. Users compare the primary key.
+      gpg('--quick-add-key', fingerprint, 'ed25519', 'sign', 'never');
+      return { fingerprint, secret: gpg('--export-secret-keys', fingerprint) };
+    },
+    run: (key: string, fingerprint?: string) =>
+      spawnSync('bash', [join(SCRIPTS, 'sign.sh')], {
+        encoding: 'utf8',
+        env: {
+          PATH: process.env['PATH'],
+          RUNNER_TEMP: folder,
+          ARTIFACT_ID,
+          RELEASE_VERSION,
+          GPG_SIGNING_KEY: key,
+          GPG_SIGNING_PASSPHRASE: 'fixture',
+          GPG_SIGNING_FINGERPRINT: fingerprint,
+        },
+      }),
+  };
+}
+
+test('signing covers every file and keeps valid signatures', (context) => {
+  const { createKey, run, signed } = signing(context);
+  const { fingerprint, secret } = createKey('release');
+  const first = run(secret, fingerprint);
+  assert.equal(first.status, 0, first.stdout + first.stderr);
   const read = (file: string) => readFileSync(join(signed, file), 'utf8');
   const signatures = BUILT.map((file) => read(`${file}.asc`));
   assert.equal(read(`${STEM}.pom.sha256`).trim(), sha256(`content of ${STEM}.pom`));
-  assert.equal(run().status, 0);
+  assert.equal(run(secret, fingerprint).status, 0);
   assert.deepEqual(
     BUILT.map((file) => read(`${file}.asc`)),
     signatures,
   );
   writeFileSync(join(signed, `${STEM}.jar.asc`), read(`${STEM}.pom.asc`));
-  assert.notEqual(run().status, 0);
+  assert.notEqual(run(secret, fingerprint).status, 0);
+});
+
+test('nothing is signed unless the key is exactly the expected one', (context) => {
+  const { createKey, gpg, run, signed } = signing(context);
+  const expected = createKey('release');
+  const other = createKey('other');
+  const both = gpg('--export-secret-keys', expected.fingerprint, other.fingerprint);
+  const withoutSecret = gpg('--export', expected.fingerprint);
+  const { fingerprint } = expected;
+  const refused = [
+    [run(other.secret, fingerprint), `holds ${other.fingerprint}, not ${fingerprint}`],
+    [run(both, fingerprint), `holds ${fingerprint} ${other.fingerprint}, not ${fingerprint}`],
+    [run(withoutSecret, fingerprint), `holds no secret key, not ${fingerprint}`],
+    [run('', fingerprint), 'Configure GPG_SIGNING_KEY'],
+    // A fingerprint that is not set must never mean that any key will do.
+    [run(expected.secret), 'Set GPG_SIGNING_FINGERPRINT'],
+    [run(expected.secret, ''), 'Set GPG_SIGNING_FINGERPRINT'],
+  ] as const;
+  for (const [{ status, stdout, stderr }, message] of refused) {
+    assert.notEqual(status, 0, message);
+    assert.ok((stdout + stderr).includes(message), `${message}\n${stdout}${stderr}`);
+  }
+  assert.equal(existsSync(signed), false);
+});
+
+test('a kept signature of another key is refused', (context) => {
+  const { createKey, gpg, run, signed } = signing(context);
+  const { fingerprint, secret } = createKey('release');
+  const other = createKey('other');
+  mkdirSync(signed, { recursive: true });
+  const file = join(signed, `${STEM}.jar`);
+  writeFileSync(file, `content of ${STEM}.jar`);
+  gpg('--local-user', other.fingerprint, '--detach-sign', file);
+  // With its public key beside the signing key, GnuPG itself accepts the signature.
+  const result = run(secret + gpg('--export', other.fingerprint), fingerprint);
+  assert.notEqual(result.status, 0);
+  assert.match(result.stdout, new RegExp(`signed by ${other.fingerprint}, not`, 'u'));
 });
 
 test('GitHub Packages accepts identical files and refuses other or partial ones', (context) => {
@@ -359,8 +433,25 @@ interface Job {
   if?: string;
   environment?: string;
   permissions?: Record<string, string>;
-  steps?: { id?: string; uses?: string; run?: string; with?: Record<string, unknown> }[];
+  steps?: {
+    id?: string;
+    uses?: string;
+    run?: string;
+    env?: Record<string, string>;
+    with?: Record<string, unknown>;
+  }[];
 }
+
+test('the workflow names the signing key that users are told to trust', () => {
+  const { jobs } = parse(readFileSync('.github/workflows/publish.yaml', 'utf8')) as {
+    jobs: Record<string, Job>;
+  };
+  const step = jobs['sign']?.steps?.find(({ run }) => run?.includes('sign.sh'));
+  // Written out, since a secret or a variable can change or go missing without a review.
+  const fingerprint = step?.env?.['GPG_SIGNING_FINGERPRINT'] ?? '';
+  assert.match(fingerprint, /^[0-9A-F]{40}$/u);
+  assert.ok(readFileSync('SECURITY.md', 'utf8').includes(fingerprint));
+});
 
 test('the workflow asks for two approvals and publishes only tested files', () => {
   const source = readFileSync('.github/workflows/publish.yaml', 'utf8');

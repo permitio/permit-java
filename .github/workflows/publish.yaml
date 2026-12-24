@@ -101,6 +101,8 @@ jobs:
         env:
           GPG_SIGNING_KEY: ${{ secrets.GPG_SIGNING_KEY }}
           GPG_SIGNING_PASSPHRASE: ${{ secrets.GPG_SIGNING_PASSPHRASE }}
+          # The only key that may sign. SECURITY.md tells users the same fingerprint.
+          GPG_SIGNING_FINGERPRINT: '505830B38B1583642E84E1BC188D05DA3F458CA6'
         run: bash .github/scripts/sign.sh
       - name: List the signed files
         id: manifest

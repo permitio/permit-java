@@ -8,3 +8,7 @@ extend-exclude = [
   "gradlew",
   "gradlew.bat",
 ]
+
+[default.extend-words]
+# GnuPG's name for a line with a fingerprint.
+fpr = "fpr"
