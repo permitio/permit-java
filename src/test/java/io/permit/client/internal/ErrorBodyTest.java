@@ -23,6 +23,21 @@ class ErrorBodyTest {
     }
 
     @Test
+    void readsWhatFollowsTheNamedErrors() {
+        ErrorBody body =
+                ErrorBody.parse(
+                        """
+                        {"detail": {"errors": {"count": {"message": "none"},
+                                               "error-0": {"message": "bad"}},
+                                    "error": "why"},
+                         "title": "t"}
+                        """);
+        assertEquals(List.of(new ErrorBody.Field("", "bad", null)), body.fields());
+        assertEquals("why", body.message());
+        assertEquals("t", body.title());
+    }
+
+    @Test
     void readsNothingFromABodyThatIsNotStrictJson() {
         assertNull(ErrorBody.parse("{\"other\": TRUE, \"message\": \"m\"}").message());
     }

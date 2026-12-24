@@ -47,6 +47,8 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.CompletionException;
 import java.util.concurrent.RejectedExecutionException;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
 class FailuresTest {
@@ -421,6 +423,17 @@ class FailuresTest {
         assertEquals(
                 Set.of(Map.of("code", "A", "message", "x".repeat(200))), new HashSet<>(reports));
         assertTrue(bytes(error).length < 200_000);
+    }
+
+    @Test
+    void limitsAdditionalInfoWithLongNames() {
+        String members =
+                IntStream.range(0, 1000)
+                        .mapToObj(i -> "\"" + "x".repeat(500) + i + "\": 1")
+                        .collect(Collectors.joining(","));
+        PermitApiException error = reply(400, "{\"additional_info\": {" + members + "}}");
+        Map<?, ?> info = assertInstanceOf(Map.class, error.additionalInfo());
+        assertTrue(info.size() > 100 && info.size() < 200, "" + info.size());
     }
 
     @Test

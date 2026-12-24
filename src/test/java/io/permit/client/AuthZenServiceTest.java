@@ -236,6 +236,15 @@ class AuthZenServiceTest {
     }
 
     @Test
+    void searchesSubjectsWithoutAContext() {
+        answer("{\"results\":[{\"type\":\"user\",\"id\":\"a\"}]}");
+        assertEquals(
+                List.of(AuthZenSubject.of("user", "a")),
+                authZen.searchSubjects("user", "read", BUDGET));
+        assertFalse(sentBody(0).contains("context"), sentBody(0));
+    }
+
+    @Test
     void searchesResources() {
         answer("{\"results\":[{\"type\":\"document\",\"id\":\"budget\"}],\"page\":null}");
         assertEquals(List.of(BUDGET), authZen.searchResources(JOHN, "read", "document", CONTEXT));
