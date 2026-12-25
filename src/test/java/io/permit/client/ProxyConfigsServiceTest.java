@@ -440,6 +440,7 @@ class ProxyConfigsServiceTest {
                 List.of(
                         ProxyConfigSecret.bearer("pw7"),
                         ProxyConfigSecret.basic("user", "pw7"),
+                        ProxyConfigSecret.basic("", "pw7"),
                         ProxyConfigSecret.headers(Map.of("X-Key", "pw7")),
                         ProxyConfigSecret.headers(Map.of("X-Key", "Token pw7")))) {
             ProxyConfigUpdate update = ProxyConfigUpdate.builder().secret(secret).build();

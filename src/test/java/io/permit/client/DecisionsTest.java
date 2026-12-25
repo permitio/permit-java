@@ -624,6 +624,8 @@ class DecisionsTest {
             assertEquals(
                     containerOnly, e.getMessage().contains("Only the PDP container"), e.toString());
             assertEquals(
+                    !containerOnly, e.getMessage().endsWith(": status " + status), e.toString());
+            assertEquals(
                     operation == Operation.ALL_TENANTS,
                     e.getMessage().contains("getUserPermissions without tenants"),
                     e.toString());

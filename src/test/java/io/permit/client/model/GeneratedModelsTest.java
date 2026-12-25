@@ -136,6 +136,48 @@ class GeneratedModelsTest {
 
     @ParameterizedTest
     @MethodSource("replies")
+    void readsAnotherValueOfEachField(Sample sample) {
+        Object model = read(sample, sample.json());
+        for (String field : sample.json().keySet()) {
+            JsonObject json = sample.json();
+            json.add(field, another(json.get(field)));
+            Object changed = read(sample, json);
+            assertEquals(json, toJson(changed));
+            assertNotEquals(model, changed, field);
+        }
+    }
+
+    @ParameterizedTest
+    @MethodSource("requests")
+    void writesAnotherValueOfEachField(Sample sample) {
+        Object model = build(sample, sample.json(), List.of());
+        for (String field : sample.json().keySet()) {
+            JsonObject json = sample.json();
+            json.add(field, another(json.get(field)));
+            Object changed = build(sample, json, List.of());
+            assertEquals(json, write(sample, changed));
+            assertNotEquals(model, changed, field);
+        }
+    }
+
+    /** Returns another value of the same type. */
+    private static JsonElement another(JsonElement value) {
+        if (value.isJsonArray()) return new JsonArray();
+        if (value instanceof JsonObject members) {
+            JsonObject copy = members.deepCopy();
+            String first = members.keySet().iterator().next();
+            copy.add(first, another(members.get(first)));
+            return copy;
+        }
+        JsonPrimitive primitive = value.getAsJsonPrimitive();
+        if (primitive.isBoolean()) return new JsonPrimitive(!primitive.getAsBoolean());
+        if (primitive.isNumber()) return new JsonPrimitive(primitive.getAsLong() + 1);
+        String text = primitive.getAsString();
+        return new JsonPrimitive(text.endsWith("Z") ? "2025-01-01T00:00:00Z" : text + "2");
+    }
+
+    @ParameterizedTest
+    @MethodSource("replies")
     void aReplyThatIsNotAnObjectFails(Sample sample) {
         for (String text : List.of("null", "[]", "\"text\"", "{", "")) {
             assertThrows(
