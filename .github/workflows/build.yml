@@ -35,8 +35,8 @@ jobs:
         uses: gradle/actions/wrapper-validation@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
-          distribution: temurin
-          java-version: '25.0.5+100000002.0.LTS'
+          distribution: microsoft
+          java-version: '25.0.5.1'
           verify-signature: true
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
@@ -111,9 +111,9 @@ jobs:
       matrix:
         include:
           - java: '17'
-            version: '17.0.21+100000002'
+            version: '17.0.21.1'
           - java: '21'
-            version: '21.0.13+100000002.0.LTS'
+            version: '21.0.13.1'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -123,15 +123,18 @@ jobs:
       - name: Install the tested JDK, then the build JDK
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
-          distribution: temurin
+          distribution: microsoft
           java-version: |
             ${{ matrix.version }}
-            25.0.5+100000002.0.LTS
+            25.0.5.1
           verify-signature: true
+      # Gradle would prefer a Temurin of the runner to the JDK that was just checked, so it may not
+      # look for one.
       - name: Run the offline tests against the classes and the JAR
         env:
           TEST_JAVA: ${{ matrix.java }}
         run: |
           ./gradlew --no-daemon --warning-mode fail test testJar \
             "-PtestJava=$TEST_JAVA" \
+            -Dorg.gradle.java.installations.auto-detect=false \
             "-Dorg.gradle.java.installations.fromEnv=JAVA_HOME_${TEST_JAVA}_X64"
