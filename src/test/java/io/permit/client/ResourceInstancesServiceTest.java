@@ -5,6 +5,7 @@ import static io.permit.client.internal.StubServer.reply;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.permit.client.internal.StubServer;
 import io.permit.client.model.RelationshipTupleSummary;
@@ -131,6 +132,26 @@ class ResourceInstancesServiceTest extends RoleServiceTestBase {
         server.then(reply(200, INSTANCE));
         assertEquals("doc-1", permit.resourceInstances().get("document:a b").key());
         assertSent("GET " + INSTANCES + "/document%3Aa%20b", "");
+    }
+
+    @Test
+    void refusesTheKeyThatLeadsToTheDetailedList() {
+        try (Permit viaPdp = viaPdp()) {
+            for (Permit client : List.of(permit, viaPdp)) {
+                String message =
+                        assertThrows(
+                                        IllegalArgumentException.class,
+                                        () -> client.resourceInstances().get("detailed"))
+                                .getMessage();
+                assertTrue(message.contains("document:detailed"), message);
+            }
+        }
+        assertEquals(List.of(), server.requests());
+        server.then(reply(200, INSTANCE), reply(204, ""));
+        permit.resourceInstances().get("document:detailed");
+        permit.resourceInstances().delete("detailed");
+        assertRequest(0, "GET " + INSTANCES + "/document%3Adetailed", "");
+        assertRequest(1, "DELETE " + INSTANCES + "/detailed", "");
     }
 
     @Test
