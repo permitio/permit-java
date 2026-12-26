@@ -49,6 +49,22 @@
     "WebhookUpdate.bearer_token": "If you leave it out, the webhook loses the token that it has."
   },
   "spelling": {"Arbitraty": "Arbitrary", "defintion": "definition", "respresents": "represents", "whithin": "within"},
+  "notBlank": [
+    "ElementsUserInviteCreate.resource_instance_id",
+    "ElementsUserInviteCreate.tenant_id",
+    "ElementsUserInviteUpdate.resource_instance_id",
+    "ElementsUserInviteUpdate.tenant_id",
+    "GroupAddRole.resource_instance",
+    "GroupAddRole.tenant",
+    "RoleAssignmentCreate.resource_instance",
+    "RoleAssignmentCreate.tenant",
+    "RoleAssignmentRemove.resource_instance",
+    "RoleAssignmentRemove.tenant",
+    "UserRoleCreate.resource_instance",
+    "UserRoleCreate.tenant",
+    "UserRoleRemove.resource_instance",
+    "UserRoleRemove.tenant"
+  ],
   "models": [
     {"schema": "APIKeyCreate", "class": "ApiKeyCreate", "required": ["organization_id"]},
     {"schema": "APIKeyOwnerType", "class": "ApiKeyOwnerType"},

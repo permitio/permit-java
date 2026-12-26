@@ -121,6 +121,7 @@ the committed files differ.
 - `notes`: what the Javadoc says before the text of the spec, for a schema or a field of it
 - `spelling`: spelling mistakes and internal names in the spec's descriptions, corrected in the
   Javadoc
+- `notBlank`: the keys that a builder refuses if they are blank
 - `fields`: one row per field that needs a decision, with `as`, and a `reason` where the second
   table says
 

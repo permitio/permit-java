@@ -374,6 +374,37 @@ class GenerateModelsTest {
     }
 
     @Test
+    void aBuilderRefusesABlankKey() {
+        String source = source("UserRoleRemove").replaceAll("\\s+\\*? *", " ");
+        for (String expected :
+                List.of(
+                        "this.tenant = JsonValues.notBlank(\"tenant\", tenant);",
+                        "@return a builder @throws IllegalArgumentException if the tenant is blank",
+                        "this.resourceInstance = JsonValues.notBlank(\"resourceInstance\",",
+                        "@return this builder @throws IllegalArgumentException if the resource",
+                        "this.role = Objects.requireNonNull(role, \"role\");")) {
+            assertTrue(source.contains(expected), expected);
+        }
+        assertTrue(
+                source("GroupAddRole")
+                        .replaceAll("\\s+\\*? *", " ")
+                        .contains("if the resource instance or the tenant is blank"));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"UserRead.key", "UserCreate.attributes"})
+    void onlyATextOfARequestCanBeABlankKey(String field) {
+        models.getAsJsonArray("notBlank").add(field);
+        assertProblem(field + " is in notBlank of models.json, and is no text of a request.");
+    }
+
+    @Test
+    void aBlankKeyOfAFieldThatIsGoneFails() {
+        models.getAsJsonArray("notBlank").add("UserRoleRemove.gone");
+        assertProblem("models.json has a row for UserRoleRemove.gone, which no model uses.");
+    }
+
+    @Test
     void aBodyWithOneListGetsAnEncoderAndNoClass() {
         Map<String, String> files = generate();
         assertEquals(List.of(), problems);

@@ -1,9 +1,10 @@
 package io.permit.client;
 
+import io.permit.client.internal.json.JsonValues;
+
 import java.nio.charset.StandardCharsets;
 import java.util.Collection;
 import java.util.List;
-import java.util.Objects;
 
 /** Checks the keys and texts that go into the query or the body of a request. */
 final class Arguments {
@@ -11,9 +12,7 @@ final class Arguments {
 
     /** Returns a text unchanged. Refuses one that is blank, or that UTF-8 would change. */
     static String notBlank(String name, String value) {
-        if (Objects.requireNonNull(value, name).isBlank()) {
-            throw new IllegalArgumentException(name + " is blank");
-        }
+        JsonValues.notBlank(name, value);
         if (!StandardCharsets.UTF_8.newEncoder().canEncode(value)) {
             throw new IllegalArgumentException(name + " is not valid Unicode text");
         }

@@ -2,6 +2,7 @@
 package io.permit.client.model;
 
 import io.permit.client.internal.json.JsonOutput;
+import io.permit.client.internal.json.JsonValues;
 import io.permit.client.internal.json.ModelText;
 
 import org.jspecify.annotations.Nullable;
@@ -37,6 +38,7 @@ public final class GroupAddRole {
      * @param tenant the tenant. The group's tenant, by key or id. Not used: assigning or removing
      *     the role always acts in the group's own tenant, whatever this field says.
      * @return a builder
+     * @throws IllegalArgumentException if the resource instance or the tenant is blank
      */
     public static Builder builder(
             String role, String resourceInstance, String resource, String tenant) {
@@ -89,9 +91,9 @@ public final class GroupAddRole {
 
         private Builder(String role, String resourceInstance, String resource, String tenant) {
             this.role = Objects.requireNonNull(role, "role");
-            this.resourceInstance = Objects.requireNonNull(resourceInstance, "resourceInstance");
+            this.resourceInstance = JsonValues.notBlank("resourceInstance", resourceInstance);
             this.resource = Objects.requireNonNull(resource, "resource");
-            this.tenant = Objects.requireNonNull(tenant, "tenant");
+            this.tenant = JsonValues.notBlank("tenant", tenant);
         }
 
         /**

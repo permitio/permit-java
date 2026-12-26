@@ -36,6 +36,8 @@ final class ModelWriter {
             "@throws IllegalArgumentException if JSON has no form for a value, or a number is"
                     + " outside -2^63 to 2^64-1. Send a larger number as text.";
 
+    private static final String BLANK = "@throws IllegalArgumentException if the %s is blank";
+
     private final StringBuilder out = new StringBuilder();
 
     private ModelWriter() {}
@@ -287,6 +289,12 @@ final class ModelWriter {
         if (model.required().stream().anyMatch(field -> field.type().holdsAnyContent())) {
             tags.add(LIMITS);
         }
+        String notBlank =
+                model.required().stream()
+                        .filter(Model.Field::notBlank)
+                        .map(Model.Field::words)
+                        .collect(Collectors.joining(" or the "));
+        if (!notBlank.isEmpty()) tags.add(BLANK.formatted(notBlank));
         doc(List.of("Starts a {@code " + model.name() + "}."), tags.toArray(String[]::new));
         line("public static Builder builder(" + parameters(model) + ") {");
         String arguments =
@@ -389,9 +397,12 @@ final class ModelWriter {
         line("}");
     }
 
-    /** Copies a parameter, or fails if it is null. */
+    /** Copies a parameter, or fails if it is null, or blank where the field refuses that. */
     private static String checked(Model.Field field) {
         JavaType type = field.type();
+        if (field.notBlank()) {
+            return "JsonValues.notBlank(\"%1$s\", %1$s)".formatted(field.name());
+        }
         if (type.copy() != null) return type.copy().replace("%s", field.name());
         if (!type.primitive().equals(type.name())) return field.name();
         return "Objects.requireNonNull(%1$s, \"%1$s\")".formatted(field.name());
@@ -404,6 +415,7 @@ final class ModelWriter {
         tags.add("@param " + field.name() + " the " + field.words());
         tags.add("@return this builder");
         if (field.type().holdsAnyContent()) tags.add(LIMITS);
+        if (field.notBlank()) tags.add(BLANK.formatted(field.words()));
         doc(doc, tags.toArray(String[]::new));
         line(
                 "public Builder %s(%s %s) {"

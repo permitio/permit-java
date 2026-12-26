@@ -2,6 +2,7 @@
 package io.permit.client.model;
 
 import io.permit.client.internal.json.JsonOutput;
+import io.permit.client.internal.json.JsonValues;
 import io.permit.client.internal.json.ModelText;
 
 import org.jspecify.annotations.Nullable;
@@ -37,6 +38,7 @@ public final class RoleAssignmentRemove {
      * @param tenant the tenant. The tenant the role is associated with (accepts either the tenant
      *     id or the tenant key).
      * @return a builder
+     * @throws IllegalArgumentException if the tenant is blank
      */
     public static Builder builder(String role, String user, String tenant) {
         return new Builder(role, user, tenant);
@@ -89,7 +91,7 @@ public final class RoleAssignmentRemove {
         private Builder(String role, String user, String tenant) {
             this.role = Objects.requireNonNull(role, "role");
             this.user = Objects.requireNonNull(user, "user");
-            this.tenant = Objects.requireNonNull(tenant, "tenant");
+            this.tenant = JsonValues.notBlank("tenant", tenant);
         }
 
         /**
@@ -100,9 +102,10 @@ public final class RoleAssignmentRemove {
          *
          * @param resourceInstance the resource instance
          * @return this builder
+         * @throws IllegalArgumentException if the resource instance is blank
          */
         public Builder resourceInstance(String resourceInstance) {
-            this.resourceInstance = Objects.requireNonNull(resourceInstance, "resourceInstance");
+            this.resourceInstance = JsonValues.notBlank("resourceInstance", resourceInstance);
             return this;
         }
 
