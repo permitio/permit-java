@@ -42,7 +42,7 @@ The release workflow attests each JAR, POM and module file. With the GitHub CLI,
 came from it:
 
 ```sh
-gh attestation verify permit-java-3.0.0.jar --repo permitio/permit-java \
+gh attestation verify permit-java-3.1.0.jar --repo permitio/permit-java \
   --signer-workflow permitio/permit-java/.github/workflows/publish.yaml
 ```
 
@@ -53,7 +53,7 @@ SBOM has the CycloneDX format and is only in the attestation, not in the Maven r
 print it:
 
 ```sh
-gh attestation verify permit-java-3.0.0.jar --repo permitio/permit-java \
+gh attestation verify permit-java-3.1.0.jar --repo permitio/permit-java \
   --signer-workflow permitio/permit-java/.github/workflows/publish.yaml \
   --predicate-type https://cyclonedx.org/bom \
   --format json --jq '.[0].verificationResult.statement.predicate'

@@ -5,6 +5,44 @@ This history covers stable numbered versions. Version 2.3.0 and later are on
 [GitHub tags][tags] for prereleases and intermediate builds, and the
 [migration guide](MIGRATION.md) for breaking changes.
 
+## 3.1.0
+
+### Stricter checks
+
+These calls now throw an `IllegalArgumentException` before anything is sent. In 3.0.0 the API gets
+the request.
+
+- A list refuses a blank text in every filter: `search`, `searchOperator`, `status`, `type`, all
+  filters of `ApiKeyListOptions`, `AuditLogListOptions` and `ConditionSetRuleListOptions`, and each
+  text in a list. The `role` of `UserListOptions` and `TenantUserListOptions` and the value of an
+  attribute filter can still be empty.
+- `RoleAssignmentCreate`, `RoleAssignmentRemove`, `UserRoleCreate`, `UserRoleRemove` and
+  `GroupAddRole` refuse a blank tenant and a blank resource instance.
+- `UserInviteCreate` and `UserInviteUpdate` refuse a blank tenant ID and a blank resource instance
+  ID.
+- `apiKeys().get("scope")` is refused, because it reads the scope of the client's own key. Use
+  `getScope()`.
+- `resourceInstances().get("detailed")` is refused, because it reads the detailed list. Name an
+  instance with this key by its resource too, such as `document:detailed`.
+- `conditionSets().create` refuses a `resourceId` if the type is `USERSET` or is not set.
+- `ProxyConfigSecret` refuses a blank token, a blank user name with a blank password, no headers and
+  a blank header value. `proxyConfigs().create` and `update` refuse such a secret that was read from
+  a proxy config. A user name or a password alone is sent.
+
+### Changes
+
+- When the API refuses `userInvites().approve` with status 400, the message of the exception leaves
+  out what the API says, because it can hold an email address. `detail()` has it.
+- `AuditLogListOptions` has `from` and `to`, for a time range with only a start or only an end.
+- The Javadoc says which permissions and rules of the target a copy of an environment deletes, and
+  that removing a role can throw `NotFoundException` if an earlier attempt of the call removed it.
+
+### Fixes
+
+- A client no longer keeps a scope that it cannot use, such as one with an environment and no
+  project. The call that gets such a reply throws `UnexpectedResponseException`, and the next call
+  asks again. In 3.0.0 every later call of that client fails.
+
 ## 3.0.0
 
 - The SDK requires Java 17 and moves to the `io.permit:permit-java` artifact and the
