@@ -3,6 +3,7 @@ package io.permit.client;
 import static io.permit.client.internal.StubServer.reply;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import io.permit.client.internal.StubServer;
@@ -128,13 +129,44 @@ class AuditLogsServiceTest {
                 lineFor(options));
     }
 
+    /** The API ignores a start without an end, and an end without a start. */
+    @Test
+    void fillsInTheOtherEndOfARange() {
+        Instant time = Instant.parse("2026-01-01T00:00:00.5Z");
+        AuditLogListOptions from = AuditLogListOptions.builder().from(time).build();
+        AuditLogListOptions to = AuditLogListOptions.builder().to(time).build();
+        assertEquals(
+                "GET /v2/pdps/p/e/audit_logs?timestamp_from=1767225600&timestamp_to=253402300799"
+                        + "&page=1 HTTP/1.1",
+                lineFor(from));
+        assertEquals(
+                "GET /v2/pdps/p/e/audit_logs?timestamp_from=1&timestamp_to=1767225601&page=1"
+                        + " HTTP/1.1",
+                lineFor(to));
+        assertEquals(time, from.from());
+        assertNull(from.to());
+        assertNull(to.from());
+        assertEquals(time, to.to());
+    }
+
+    @Test
+    void takesBothEndsOfARangeInAnyOrder() {
+        Instant start = Instant.ofEpochSecond(1767225600);
+        Instant end = start.plusSeconds(60);
+        String both = lineFor(AuditLogListOptions.builder().between(start, end).build());
+        assertEquals(both, lineFor(AuditLogListOptions.builder().from(start).to(end).build()));
+        assertEquals(both, lineFor(AuditLogListOptions.builder().to(end).from(start).build()));
+    }
+
     @Test
     void refusesRangeThatEndsBeforeItStarts() {
         Instant start = Instant.ofEpochSecond(1767225600);
+        Instant end = start.minusSeconds(1);
         AuditLogListOptions.Builder builder = AuditLogListOptions.builder();
-        assertThrows(
-                IllegalArgumentException.class,
-                () -> builder.between(start, start.minusSeconds(1)));
+        assertThrows(IllegalArgumentException.class, () -> builder.between(start, end));
+        assertNull(builder.build().from());
+        assertThrows(IllegalArgumentException.class, () -> builder.from(start).to(end).build());
+        assertEquals(start, builder.to(start).build().to());
     }
 
     @Test
