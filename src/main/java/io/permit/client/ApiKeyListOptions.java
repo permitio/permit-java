@@ -100,9 +100,11 @@ public final class ApiKeyListOptions {
          *
          * @param value the level
          * @return this builder
+         * @throws IllegalArgumentException if the level is blank
          */
         public Builder objectType(ApiKeyObjectType value) {
-            objectType = Objects.requireNonNull(value, "objectType");
+            Arguments.notBlank("objectType", Objects.requireNonNull(value, "objectType").value());
+            objectType = value;
             return this;
         }
 
@@ -111,9 +113,10 @@ public final class ApiKeyListOptions {
          *
          * @param value the ID of the project. The API does not find a project by its key here.
          * @return this builder
+         * @throws IllegalArgumentException if the ID is blank
          */
         public Builder projectId(String value) {
-            projectId = Objects.requireNonNull(value, "projectId");
+            projectId = Arguments.notBlank("projectId", value);
             return this;
         }
 

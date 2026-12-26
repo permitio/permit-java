@@ -77,8 +77,9 @@ public UsersService users() {
 - **Query.** Use `call.withQuery(new Query().add(name, value))`. A null value is left out.
 - **Lists.** Offer `list`, which returns one `Page`, and `all`, which returns a `Paged`. Both take
   `ListOptions`. A list with filters has its own options class, which adds the filters to the query
-  and holds a `ListOptions` for the page. Offer both without options too, unless the API needs a
-  filter. `ListsWithoutOptionsTest` checks this. Look up the largest `per_page` in the spec, and
+  and holds a `ListOptions` for the page. A filter refuses a blank text with `Arguments.notBlank` or
+  `Arguments.texts`, which `BlankFilterTest` checks. Offer both without options too, unless the API
+  needs a filter. `ListsWithoutOptionsTest` checks this. Look up the largest `per_page` in the spec, and
   pass it to `api.all` if it is not `Caller.MAX_PER_PAGE`. A `Paged` ends at the first empty page
   and never reads the counts. `list_operation_approvals` can give an empty page before the end, so do
   not offer `all` for it as it is. `list_role_assignments_detailed` can too, but only if the user or

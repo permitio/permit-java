@@ -144,9 +144,7 @@ public final class ResourceInstanceListOptions {
          * @throws IllegalArgumentException if a value is blank
          */
         public Builder search(List<String> values) {
-            List<String> copy = List.copyOf(values);
-            copy.forEach(value -> Arguments.notBlank("search", value));
-            search = copy;
+            search = Arguments.texts("search", values);
             return this;
         }
 

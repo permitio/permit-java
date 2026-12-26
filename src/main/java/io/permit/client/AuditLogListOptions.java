@@ -217,9 +217,10 @@ public final class AuditLogListOptions {
          *
          * @param value the ID of the PDP configuration
          * @return this builder
+         * @throws IllegalArgumentException if the ID is blank
          */
         public Builder pdpId(String value) {
-            pdpId = Objects.requireNonNull(value, "pdpId");
+            pdpId = Arguments.notBlank("pdpId", value);
             return this;
         }
 
@@ -235,9 +236,10 @@ public final class AuditLogListOptions {
          *
          * @param value the key, the email or the name of each user, in full
          * @return this builder
+         * @throws IllegalArgumentException if a user is blank
          */
         public Builder users(Collection<String> value) {
-            users = List.copyOf(value);
+            users = Arguments.texts("users", value);
             return this;
         }
 
@@ -258,9 +260,10 @@ public final class AuditLogListOptions {
          *
          * @param value the key of each resource type, such as {@code document}
          * @return this builder
+         * @throws IllegalArgumentException if a resource type is blank
          */
         public Builder resources(Collection<String> value) {
-            resources = List.copyOf(value);
+            resources = Arguments.texts("resources", value);
             return this;
         }
 
@@ -269,9 +272,10 @@ public final class AuditLogListOptions {
          *
          * @param value the key of the tenant
          * @return this builder
+         * @throws IllegalArgumentException if the key is blank
          */
         public Builder tenant(String value) {
-            tenant = Objects.requireNonNull(value, "tenant");
+            tenant = Arguments.notBlank("tenant", value);
             return this;
         }
 
@@ -286,9 +290,10 @@ public final class AuditLogListOptions {
          *
          * @param value the key of the action
          * @return this builder
+         * @throws IllegalArgumentException if the key is blank
          */
         public Builder action(String value) {
-            action = Objects.requireNonNull(value, "action");
+            action = Arguments.notBlank("action", value);
             return this;
         }
 
@@ -316,9 +321,11 @@ public final class AuditLogListOptions {
          *
          * @param value the kind of query, or {@link AuditLogQueryType#NONE} for every kind
          * @return this builder
+         * @throws IllegalArgumentException if the kind is blank
          */
         public Builder queryType(AuditLogQueryType value) {
-            queryType = Objects.requireNonNull(value, "queryType");
+            Arguments.notBlank("queryType", Objects.requireNonNull(value, "queryType").value());
+            queryType = value;
             return this;
         }
 

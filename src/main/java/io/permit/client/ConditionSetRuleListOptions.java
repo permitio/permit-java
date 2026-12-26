@@ -113,9 +113,10 @@ public final class ConditionSetRuleListOptions {
          *
          * @param value the key of the user set
          * @return this builder
+         * @throws IllegalArgumentException if the key is blank
          */
         public Builder userSet(String value) {
-            userSet = Objects.requireNonNull(value, "userSet");
+            userSet = Arguments.notBlank("userSet", value);
             return this;
         }
 
@@ -125,9 +126,10 @@ public final class ConditionSetRuleListOptions {
          *
          * @param value only the key of the action, such as {@code read}
          * @return this builder
+         * @throws IllegalArgumentException if the key is blank
          */
         public Builder permission(String value) {
-            permission = Objects.requireNonNull(value, "permission");
+            permission = Arguments.notBlank("permission", value);
             return this;
         }
 
@@ -136,9 +138,10 @@ public final class ConditionSetRuleListOptions {
          *
          * @param value the key of the resource set
          * @return this builder
+         * @throws IllegalArgumentException if the key is blank
          */
         public Builder resourceSet(String value) {
-            resourceSet = Objects.requireNonNull(value, "resourceSet");
+            resourceSet = Arguments.notBlank("resourceSet", value);
             return this;
         }
 

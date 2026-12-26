@@ -138,9 +138,11 @@ public final class ElementsAccessRequestListOptions {
          *
          * @param value the status
          * @return this builder
+         * @throws IllegalArgumentException if the status is blank
          */
         public Builder status(RequestStatus value) {
-            status = Objects.requireNonNull(value, "status");
+            Arguments.notBlank("status", Objects.requireNonNull(value, "status").value());
+            status = value;
             return this;
         }
 

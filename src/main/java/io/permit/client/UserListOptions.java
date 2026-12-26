@@ -130,11 +130,12 @@ public final class UserListOptions {
          * Lists only users whose key, email, first name or last name has a text, in upper or lower
          * case.
          *
-         * @param value the text. An empty one does not filter.
+         * @param value the text
          * @return this builder
+         * @throws IllegalArgumentException if the text is blank
          */
         public Builder search(String value) {
-            search = Objects.requireNonNull(value, "search");
+            search = Arguments.notBlank("search", value);
             return this;
         }
 
@@ -144,9 +145,12 @@ public final class UserListOptions {
          *
          * @param value the operator
          * @return this builder
+         * @throws IllegalArgumentException if the operator is blank
          */
         public Builder searchOperator(SearchOperator value) {
-            searchOperator = Objects.requireNonNull(value, "searchOperator");
+            Arguments.notBlank(
+                    "searchOperator", Objects.requireNonNull(value, "searchOperator").value());
+            searchOperator = value;
             return this;
         }
 
