@@ -22,7 +22,7 @@
     "ConditionSet.attribute": "Only the name of the attribute, such as `team`, and not `user.team` or `resource.team`. Use only letters, digits, `-` and `_`.",
     "ConditionSetCreate.conditions": "For example `{\"allOf\": [{\"user.age\": {\"greater-than\": 18}}]}`. The API refuses a new set that leaves them out. An empty `anyOf` or `allOf` is no condition, and excludes nothing: a resource set that has no other condition holds every resource of its type. Check a list that can be empty before you build an `anyOf` from it.",
     "ConditionSetCreate.parent_id": "The ID of the parent, not its key. The parent has the same type, and is for the same resource.",
-    "ConditionSetCreate.resource_id": "The key or ID of the resource. A resource set needs it.",
+    "ConditionSetCreate.resource_id": "The key or ID of the resource. A resource set needs it, and also the type `resourceset`.",
     "ConditionSetCreate.type": "If you leave it out, the set is a user set.",
     "ConditionSetUpdate.conditions": "Emptying them does not take access away, see `update` of `permit.conditionSets()`. An empty `anyOf` or `allOf` is no condition, and excludes nothing: a resource set that has no other condition holds every resource of its type. Check a list that can be empty before you build an `anyOf` from it.",
     "DerivedRoleBlockEdit": "For a role that exists, the API keeps the part that this leaves out. `usersWithRole` replaces the list of rules. To change the settings of a rule that the role already has, remove the rule with one call, and add it with the new settings in the next. The `settings` of this block count for all rules of the role.",

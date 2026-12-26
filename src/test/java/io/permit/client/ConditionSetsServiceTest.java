@@ -3,6 +3,8 @@ package io.permit.client;
 import static io.permit.client.internal.StubServer.reply;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.permit.client.model.ConditionSetCreate;
 import io.permit.client.model.ConditionSetRead;
@@ -10,6 +12,8 @@ import io.permit.client.model.ConditionSetType;
 import io.permit.client.model.ConditionSetUpdate;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.util.List;
 import java.util.Map;
@@ -68,6 +72,38 @@ class ConditionSetsServiceTest extends RoleServiceTestBase {
                 "POST " + SETS,
                 "{\"conditions\":{\"user.age\":{\"greater-than\":9007199254740993}},"
                         + "\"key\":\"adults\",\"name\":\"Adults\"}");
+    }
+
+    private static ConditionSetCreate.Builder forDocuments() {
+        return ConditionSetCreate.builder("open", "Open").resourceId("document");
+    }
+
+    @Test
+    void refusesAUserSetWithAResource() {
+        for (ConditionSetCreate set :
+                List.of(
+                        forDocuments().build(),
+                        forDocuments().type(ConditionSetType.USERSET).build())) {
+            String message =
+                    assertThrows(
+                                    IllegalArgumentException.class,
+                                    () -> permit.conditionSets().create(set))
+                            .getMessage();
+            assertTrue(message.contains("RESOURCESET"), message);
+        }
+        assertEquals(List.of(), server.requests());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"resourceset", "a_new_type"})
+    void createsAnotherSetWithAResource(String type) {
+        server.then(reply(200, SET));
+        permit.conditionSets().create(forDocuments().type(ConditionSetType.of(type)).build());
+        assertSent(
+                "POST " + SETS,
+                "{\"key\":\"open\",\"name\":\"Open\",\"resource_id\":\"document\",\"type\":\""
+                        + type
+                        + "\"}");
     }
 
     @Test

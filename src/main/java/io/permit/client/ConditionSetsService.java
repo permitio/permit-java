@@ -7,9 +7,13 @@ import io.permit.client.internal.json.JsonOutput;
 import io.permit.client.internal.json.ModelAccess;
 import io.permit.client.model.ConditionSetCreate;
 import io.permit.client.model.ConditionSetRead;
+import io.permit.client.model.ConditionSetType;
 import io.permit.client.model.ConditionSetUpdate;
 
+import org.jspecify.annotations.Nullable;
+
 import java.util.List;
+import java.util.Map;
 
 /**
  * The condition sets of an environment. A user set holds the users, and a resource set the
@@ -142,6 +146,8 @@ public final class ConditionSetsService {
      *
      * @param conditionSet the condition set to create
      * @return the condition set as the API stored it
+     * @throws IllegalArgumentException if a user set has a resource. Only a resource set can have
+     *     one, and a set without a type is a user set.
      * @throws ConflictException if there is already a condition set or a role with this key
      * @throws NotFoundException if there is no such resource or parent
      * @throws PermitApiException with status 406 if the parent has another type or resource
@@ -152,6 +158,13 @@ public final class ConditionSetsService {
     public ConditionSetRead create(ConditionSetCreate conditionSet) {
         String body =
                 JsonOutput.write(conditionSet, ModelAccess.codecs().encodeConditionSetCreate());
+        Map<String, @Nullable Object> set = JsonInput.parse(body, JsonInput::object);
+        String userSet = ConditionSetType.USERSET.value();
+        if (set.containsKey("resource_id") && userSet.equals(set.getOrDefault("type", userSet))) {
+            throw new IllegalArgumentException(
+                    "A user set has no resource. For a resource set, also set the type to"
+                            + " RESOURCESET.");
+        }
         return api.call(
                 Call.inScope(CREATE).withBody(body), ModelAccess.codecs().decodeConditionSetRead());
     }
