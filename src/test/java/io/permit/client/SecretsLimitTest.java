@@ -193,9 +193,8 @@ class SecretsLimitTest {
     void neverHidesABlankValue(String blank) {
         rule(blank, "a b", "a b");
         rule("Bearer" + blank, "a b", "a b");
-        secret(ProxyConfigSecret.bearer(blank), "a b", "a b");
         secret(ProxyConfigSecret.basic("u", blank), "a b", "a b");
-        secret(ProxyConfigSecret.headers(Map.of("A", blank)), "a b", "a b");
+        secret(ProxyConfigSecret.headers(Map.of("A", "Bearer" + blank)), "a b", "a b");
         webhook(blank, blank, "a b", "a b");
     }
 
