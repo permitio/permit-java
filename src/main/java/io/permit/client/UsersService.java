@@ -283,7 +283,8 @@ public final class UsersService {
      * @param role the role, and where the user has it
      * @throws IllegalArgumentException if the key is blank, is {@code .} or {@code ..}, also as a
      *     part between backslashes, or holds a character that a path cannot hold, such as a slash
-     * @throws NotFoundException if the user does not have this role there
+     * @throws NotFoundException if the user does not have this role there, for example because an
+     *     earlier attempt of this call removed it, see {@link RetryPolicy}
      * @throws PermitException if the call fails
      */
     public void unassignRole(String user, UserRoleRemove role) {

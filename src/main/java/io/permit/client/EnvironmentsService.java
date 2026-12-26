@@ -224,9 +224,11 @@ public final class EnvironmentsService {
      * undone. Objects with the same key get the values of the source. In the resources that it
      * copies, it also deletes what only the target has: attributes, actions with the permissions
      * and rules on them, and relations between these resources with their relationship tuples and
-     * role derivations. A built-in resource such as {@code __user} keeps its own, unless the scope
-     * names it. Resources and roles that only the target has stay. So do condition sets, unless the
-     * copy sets {@code deleteTargetOnlyConditionSets}, which works with both strategies.
+     * role derivations. Of the roles and condition sets that it copies, it deletes each permission
+     * on these resources, and each rule between these sets, that the source does not have. A
+     * built-in resource such as {@code __user} keeps its own, unless the scope names it. Resources
+     * and roles that only the target has stay. So do condition sets, unless the copy sets {@code
+     * deleteTargetOnlyConditionSets}, which works with both strategies.
      *
      * <p>The default strategy, {@code fail}, changes nothing if it finds a conflict. It does not
      * copy custom policy files into an existing environment. A role that both environments have is
@@ -255,8 +257,9 @@ public final class EnvironmentsService {
     }
 
     /**
-     * Starts a copy as {@link #copy} does, which says what an existing target loses, and does not
-     * wait for its end. Read the result until the status is no longer {@code processing}:
+     * Starts a copy as {@link #copy} does, and does not wait for its end. An existing target can
+     * lose objects, permissions and rules that the source does not have, as {@link #copy} says.
+     * Read the result until the status is no longer {@code processing}:
      *
      * <pre>{@code
      * var task = permit.environments().startCopy("shop", "staging", copy);

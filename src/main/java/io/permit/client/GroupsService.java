@@ -351,7 +351,8 @@ public final class GroupsService {
      * @throws IllegalArgumentException if the key is blank, is {@code .} or {@code ..}, also as a
      *     part between backslashes, or holds a slash
      * @throws NotFoundException if there is no such group, role or object. It can also mean that
-     *     the group does not have the role
+     *     the group does not have the role, for example because an earlier attempt of this call
+     *     took it from the group, see {@link RetryPolicy}
      * @throws PermitException if the call fails for another reason
      */
     public void removeRoleFromGroup(String group, GroupAddRole role) {
