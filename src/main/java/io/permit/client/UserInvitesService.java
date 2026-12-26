@@ -172,7 +172,9 @@ public final class UserInvitesService {
      * the approval. If the user has the same email already, the API ignores the attributes without
      * an error. In that case, set them with {@link UsersService#update}.
      *
-     * <p>The API refuses an invite that is approved already with status 400.
+     * <p>The API refuses an invite that is approved already with status 400. The message of that
+     * exception leaves out what the API says, because it can hold an email address. {@link
+     * PermitApiException#detail()} has it.
      *
      * @param invite the ID of the invite
      * @param approval the key of the user, and the email, which must be that of the invite

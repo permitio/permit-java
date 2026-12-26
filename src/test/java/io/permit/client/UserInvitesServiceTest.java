@@ -3,7 +3,9 @@ package io.permit.client;
 import static io.permit.client.internal.StubServer.reply;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.permit.client.model.UserInviteApprove;
 import io.permit.client.model.UserInviteCreate;
@@ -13,7 +15,10 @@ import io.permit.client.model.UserInviteUpdate;
 
 import org.junit.jupiter.api.Test;
 
+import java.io.PrintWriter;
+import java.io.StringWriter;
 import java.util.List;
+import java.util.Map;
 
 class UserInvitesServiceTest extends RoleServiceTestBase {
     private static final String INVITES = "/v2/facts/p/e/user_invites";
@@ -104,5 +109,40 @@ class UserInvitesServiceTest extends RoleServiceTestBase {
         assertSent(
                 "POST " + INVITES + "/a%20b/approve",
                 "{\"attributes\":null,\"email\":\"a@example.com\",\"key\":\"alice\"}");
+    }
+
+    private PermitApiException refusedApproval(int status) {
+        server.then(
+                reply(
+                        status,
+                        """
+                        {"id": "request-1", "error_code": "INVITE_REFUSED",
+                         "message": "The invite is for ann@example.com",
+                         "additional_info": {"email": "ann@example.com"}}
+                        """));
+        UserInviteApprove approval = UserInviteApprove.builder("a@example.com", "alice").build();
+        return assertThrows(
+                PermitApiException.class, () -> permit.userInvites().approve("1", approval));
+    }
+
+    @Test
+    void aRefusedApprovalShowsTheTextOfTheReplyOnlyWhenAsked() {
+        PermitApiException refused = refusedApproval(400);
+        StringWriter trace = new StringWriter();
+        refused.printStackTrace(new PrintWriter(trace));
+        assertFalse(trace.toString().contains("ann@"), trace.toString());
+        assertEquals(
+                "approve_user_invite: status 400 INVITE_REFUSED (request request-1). Check that the"
+                        + " invite is not approved already, and that the email is that of the"
+                        + " invite",
+                refused.getMessage());
+        assertEquals("The invite is for ann@example.com", refused.detail());
+        assertEquals(Map.of("email", "ann@example.com"), refused.additionalInfo());
+    }
+
+    @Test
+    void anotherErrorOfAnApprovalHasTheTextOfTheReply() {
+        String message = refusedApproval(409).getMessage();
+        assertTrue(message.contains(": The invite is for ann@example.com ("), message);
     }
 }
