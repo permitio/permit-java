@@ -15,7 +15,9 @@ the request.
 - A list refuses a blank text in every filter: `search`, `searchOperator`, `status`, `type`, all
   filters of `ApiKeyListOptions`, `AuditLogListOptions` and `ConditionSetRuleListOptions`, and each
   text in a list. The `search` of `UserListOptions`, the `role` of `UserListOptions` and
-  `TenantUserListOptions`, and the value of an attribute filter can still be blank.
+  `TenantUserListOptions`, and the value of an attribute filter can still be blank. In 3.0.0 a list
+  of tenants, users of a tenant, roles, resources, groups, condition sets or user invites with an
+  empty `search` returns the full list. To get the full list, leave the filter out.
 - `RoleAssignmentCreate`, `RoleAssignmentRemove`, `UserRoleCreate` and `UserRoleRemove` refuse a
   blank tenant and a blank resource instance. `GroupAddRole` refuses a blank resource instance. Its
   tenant, which the API does not use, can still be blank.
@@ -25,7 +27,8 @@ the request.
   `getScope()`.
 - `resourceInstances().get("detailed")` is refused, because it reads the detailed list. Name an
   instance with this key by its resource too, such as `document:detailed`.
-- `conditionSets().create` refuses a `resourceId` if the type is `USERSET` or is not set.
+- `conditionSets().create` refuses a `resourceId` if the type is `USERSET` or is not set. 3.0.0
+  accepts the call, and the API ignores the resource.
 - `ProxyConfigSecret` refuses a blank token, a blank user name with a blank password, no headers and
   a blank header value. `proxyConfigs().create` and `update` refuse such a secret that was read from
   a proxy config. A user name or a password alone is sent.
