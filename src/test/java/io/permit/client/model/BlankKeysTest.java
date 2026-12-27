@@ -4,9 +4,12 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Named.named;
 
+import io.permit.client.internal.json.JsonOutput;
+
 import org.junit.jupiter.api.Named;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.util.function.Consumer;
 import java.util.stream.Stream;
@@ -17,7 +20,6 @@ class BlankKeysTest {
 
     static Stream<Named<Consumer<String>>> tenants() {
         return Stream.of(
-                named("GroupAddRole", key -> GroupAddRole.builder("r", "i", "doc", key)),
                 named(
                         "RoleAssignmentCreate",
                         key -> RoleAssignmentCreate.builder("r", "u").tenant(key)),
@@ -76,6 +78,18 @@ class BlankKeysTest {
     @MethodSource("tenants")
     void refusesABlankTenant(Consumer<String> set) {
         assertRefusesBlank("tenant", set);
+    }
+
+    /** The API does not use this tenant. */
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void theTenantOfAGroupRoleCanBeBlank(String tenant) {
+        GroupAddRole role = GroupAddRole.builder("r", "i", "doc", tenant).build();
+        assertEquals(
+                "{\"resource\":\"doc\",\"resource_instance\":\"i\",\"role\":\"r\",\"tenant\":\""
+                        + tenant
+                        + "\"}",
+                JsonOutput.write(role, GroupAddRole::write));
     }
 
     @ParameterizedTest

@@ -385,10 +385,24 @@ class GenerateModelsTest {
                         "this.role = Objects.requireNonNull(role, \"role\");")) {
             assertTrue(source.contains(expected), expected);
         }
-        assertTrue(
-                source("GroupAddRole")
-                        .replaceAll("\\s+\\*? *", " ")
-                        .contains("if the resource instance or the tenant is blank"));
+    }
+
+    @Test
+    void aBuilderAcceptsABlankTenantThatTheApiDoesNotUse() {
+        String source = source("GroupAddRole").replaceAll("\\s+\\*? *", " ");
+        for (String expected :
+                List.of(
+                        "this.tenant = Objects.requireNonNull(tenant, \"tenant\");",
+                        "this.resourceInstance = JsonValues.notBlank(\"resourceInstance\",",
+                        "@throws IllegalArgumentException if the resource instance is blank")) {
+            assertTrue(source.contains(expected), expected);
+        }
+    }
+
+    @Test
+    void theJavadocNamesEachKeyThatABuilderRefuses() {
+        models.getAsJsonArray("notBlank").add("UserRoleRemove.role");
+        assertTrue(source("UserRoleRemove").contains("if the role or the tenant is blank"));
     }
 
     @ParameterizedTest

@@ -94,6 +94,13 @@ class UsersServiceTest extends RoleServiceTestBase {
     }
 
     @Test
+    void sendsAnEmptySearch() {
+        server.then(reply(200, "{\"data\": []}"));
+        permit.users().list(UserListOptions.builder().search("").build());
+        assertSent("GET " + USERS + "?search=&page=1", "");
+    }
+
+    @Test
     void readsAll() {
         server.then(reply(200, "{\"data\": [" + USER + "]}"), reply(200, "{\"data\": []}"));
         Paged<UserRead> users = permit.users().all(UserListOptions.builder().build());

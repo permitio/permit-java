@@ -55,7 +55,6 @@
     "ElementsUserInviteUpdate.resource_instance_id",
     "ElementsUserInviteUpdate.tenant_id",
     "GroupAddRole.resource_instance",
-    "GroupAddRole.tenant",
     "RoleAssignmentCreate.resource_instance",
     "RoleAssignmentCreate.tenant",
     "RoleAssignmentRemove.resource_instance",

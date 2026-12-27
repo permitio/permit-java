@@ -14,10 +14,11 @@ the request.
 
 - A list refuses a blank text in every filter: `search`, `searchOperator`, `status`, `type`, all
   filters of `ApiKeyListOptions`, `AuditLogListOptions` and `ConditionSetRuleListOptions`, and each
-  text in a list. The `role` of `UserListOptions` and `TenantUserListOptions` and the value of an
-  attribute filter can still be empty.
-- `RoleAssignmentCreate`, `RoleAssignmentRemove`, `UserRoleCreate`, `UserRoleRemove` and
-  `GroupAddRole` refuse a blank tenant and a blank resource instance.
+  text in a list. The `search` of `UserListOptions`, the `role` of `UserListOptions` and
+  `TenantUserListOptions`, and the value of an attribute filter can still be blank.
+- `RoleAssignmentCreate`, `RoleAssignmentRemove`, `UserRoleCreate` and `UserRoleRemove` refuse a
+  blank tenant and a blank resource instance. `GroupAddRole` refuses a blank resource instance. Its
+  tenant, which the API does not use, can still be blank.
 - `UserInviteCreate` and `UserInviteUpdate` refuse a blank tenant ID and a blank resource instance
   ID.
 - `apiKeys().get("scope")` is refused, because it reads the scope of the client's own key. Use

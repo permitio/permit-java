@@ -38,7 +38,7 @@ public final class GroupAddRole {
      * @param tenant the tenant. The group's tenant, by key or id. Not used: assigning or removing
      *     the role always acts in the group's own tenant, whatever this field says.
      * @return a builder
-     * @throws IllegalArgumentException if the resource instance or the tenant is blank
+     * @throws IllegalArgumentException if the resource instance is blank
      */
     public static Builder builder(
             String role, String resourceInstance, String resource, String tenant) {
@@ -93,7 +93,7 @@ public final class GroupAddRole {
             this.role = Objects.requireNonNull(role, "role");
             this.resourceInstance = JsonValues.notBlank("resourceInstance", resourceInstance);
             this.resource = Objects.requireNonNull(resource, "resource");
-            this.tenant = JsonValues.notBlank("tenant", tenant);
+            this.tenant = Objects.requireNonNull(tenant, "tenant");
         }
 
         /**

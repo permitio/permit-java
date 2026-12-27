@@ -31,11 +31,15 @@ class BlankFilterTest {
         return List.of();
     }
 
-    /** An empty role stands for the users without a role. */
+    /** An empty role stands for the users without a role. An empty search does not filter. */
     private static boolean canBeEmpty(Method method) {
         Class<?> options = method.getDeclaringClass().getDeclaringClass();
-        return method.getName().equals("role")
-                && (options == UserListOptions.class || options == TenantUserListOptions.class);
+        return switch (method.getName()) {
+            case "role" ->
+                    options == UserListOptions.class || options == TenantUserListOptions.class;
+            case "search" -> options == UserListOptions.class;
+            default -> false;
+        };
     }
 
     private static String text(Object builder) throws Exception {
@@ -72,6 +76,11 @@ class BlankFilterTest {
     void anEmptyRoleListsTheUsersWithoutARole() {
         assertEquals("", UserListOptions.builder().role("").build().role());
         assertEquals("", TenantUserListOptions.builder().role("").build().role());
+    }
+
+    @Test
+    void anEmptySearchListsAllUsers() {
+        assertEquals("", UserListOptions.builder().search("").build().search());
     }
 
     @Test
