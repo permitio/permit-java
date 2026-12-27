@@ -63,11 +63,13 @@ public static final class io.permit.client.AuditLogListOptions$Builder
     public io.permit.client.AuditLogListOptions$Builder action(java.lang.String value)
     public io.permit.client.AuditLogListOptions$Builder between(java.time.Instant start, java.time.Instant end)
     public io.permit.client.AuditLogListOptions$Builder decision(boolean value)
+    public io.permit.client.AuditLogListOptions$Builder from(java.time.Instant value)
     public io.permit.client.AuditLogListOptions$Builder page(io.permit.client.ListOptions value)
     public io.permit.client.AuditLogListOptions$Builder pdpId(java.lang.String value)
     public io.permit.client.AuditLogListOptions$Builder queryType(io.permit.client.model.AuditLogQueryType value)
     public io.permit.client.AuditLogListOptions$Builder resources(java.util.Collection<java.lang.String> value)
     public io.permit.client.AuditLogListOptions$Builder tenant(java.lang.String value)
+    public io.permit.client.AuditLogListOptions$Builder to(java.time.Instant value)
     public io.permit.client.AuditLogListOptions$Builder users(java.util.Collection<java.lang.String> value)
 public final class io.permit.client.AuditLogsService
     public io.permit.client.Page<io.permit.client.model.AuditLogRead> list()

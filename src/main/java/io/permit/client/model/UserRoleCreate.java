@@ -2,6 +2,7 @@
 package io.permit.client.model;
 
 import io.permit.client.internal.json.JsonOutput;
+import io.permit.client.internal.json.JsonValues;
 import io.permit.client.internal.json.ModelText;
 
 import org.jspecify.annotations.Nullable;
@@ -88,9 +89,10 @@ public final class UserRoleCreate {
          *
          * @param resourceInstance the resource instance
          * @return this builder
+         * @throws IllegalArgumentException if the resource instance is blank
          */
         public Builder resourceInstance(String resourceInstance) {
-            this.resourceInstance = Objects.requireNonNull(resourceInstance, "resourceInstance");
+            this.resourceInstance = JsonValues.notBlank("resourceInstance", resourceInstance);
             return this;
         }
 
@@ -102,9 +104,10 @@ public final class UserRoleCreate {
          *
          * @param tenant the tenant
          * @return this builder
+         * @throws IllegalArgumentException if the tenant is blank
          */
         public Builder tenant(String tenant) {
-            this.tenant = Objects.requireNonNull(tenant, "tenant");
+            this.tenant = JsonValues.notBlank("tenant", tenant);
             return this;
         }
 

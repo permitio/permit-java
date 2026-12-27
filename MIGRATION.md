@@ -397,9 +397,11 @@ if (firstName != null) update.firstName(firstName);
 permit.users().update("john", update.build());
 ```
 
-The filters of `RoleAssignmentListOptions` and `RelationshipTupleListOptions` also throw
-`IllegalArgumentException` for a blank text, which 2.x sends to the API. If a blank text means "all" in
-your application, leave the filter out. An empty list of users, roles or tenants in
+The filters of a list also throw `IllegalArgumentException` for a blank text, which 2.x sends to the
+API. In 3.0.0 only some of them do. If a blank text means "all" in your application, leave the filter
+out. The `search` of `UserListOptions` can be empty, which does not filter. The `role` of
+`UserListOptions` and `TenantUserListOptions` can be empty, which lists the users without a role,
+and so can the value of an attribute filter. An empty list of users, roles or tenants in
 `RoleAssignmentListOptions` does not filter, so it lists the assignments of all.
 
 To clear a field, see [JAVA-3-16](#java-3-16--clear-a-field-in-an-update).

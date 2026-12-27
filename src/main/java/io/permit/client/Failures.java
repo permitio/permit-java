@@ -30,6 +30,11 @@ final class Failures {
             ". There, getUserPermissions without tenants returns the user's permissions in every"
                     + " tenant";
 
+    private static final String APPROVAL = "approve_user_invite";
+    private static final String APPROVAL_REFUSED =
+            "Check that the invite is not approved already, and that the email is that of the"
+                    + " invite";
+
     /** What the API answers for a path without a route, and also for some objects. */
     private static final ErrorBody UNKNOWN_PATH =
             new ErrorBody(null, null, null, "Not Found", List.of(), null);
@@ -106,6 +111,9 @@ final class Failures {
             detail = redactor.clean(detail + " " + summary(fields));
         }
         String requestId = clean(error.id());
+        // The text can have the email address of the invite, which the request does not have.
+        boolean isPrivate = status == 400 && route.operation().equals(APPROVAL);
+        String hint = endpoint.isPdp() ? pdpHint(route, status, body) : apiHint(status, error);
         PermitApiException.Reply reply =
                 new PermitApiException.Reply(
                         route.operation(),
@@ -114,7 +122,8 @@ final class Failures {
                         detail,
                         requestId == null ? clean(requestIdHeader) : requestId,
                         redactor.cleanJson(error.additionalInfo()),
-                        endpoint.isPdp() ? pdpHint(route, status, body) : apiHint(status, error));
+                        isPrivate ? APPROVAL_REFUSED : hint,
+                        isPrivate);
         return switch (status) {
             case 401 -> new UnauthorizedException(reply);
             case 403 -> new ForbiddenException(reply);

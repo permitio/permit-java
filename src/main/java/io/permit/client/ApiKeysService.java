@@ -100,11 +100,17 @@ public final class ApiKeysService {
      * @param apiKeyId the ID of the key
      * @return the key
      * @throws IllegalArgumentException if the ID is blank, is {@code .} or {@code ..}, also as a
-     *     part between backslashes, or holds a character that a path cannot hold, such as a slash
+     *     part between backslashes, or holds a character that a path cannot hold, such as a slash.
+     *     Also if it is {@code scope}, which leads to {@link Permit#getScope()}.
      * @throws NotFoundException if there is no such key
      * @throws PermitException if the call fails
      */
     public ApiKeyRead get(String apiKeyId) {
+        if ("scope".equals(apiKeyId)) {
+            throw new IllegalArgumentException(
+                    "The API does not read scope as the ID of a key. For the scope of the client,"
+                            + " call getScope of Permit.");
+        }
         return api.call(Call.of(GET, apiKeyId), ModelAccess.codecs().decodeApiKeyRead());
     }
 

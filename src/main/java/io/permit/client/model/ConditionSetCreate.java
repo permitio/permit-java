@@ -155,7 +155,8 @@ public final class ConditionSetCreate {
         /**
          * Sets the resource ID.
          *
-         * <p>The key or ID of the resource. A resource set needs it.
+         * <p>The key or ID of the resource. A resource set needs it, and also the type {@code
+         * resourceset}.
          *
          * <p>For ResourceSets, the id of the base resource.
          *

@@ -149,8 +149,14 @@ final class ScopeSource {
                 default -> in.skip();
             }
         }
-        in.required("organization_id", organization);
         in.endObject();
+        try {
+            Route.checkKey("organization_id", organization);
+            if (project != null || environment != null) Route.checkKey("project_id", project);
+            if (environment != null) Route.checkKey("environment_id", environment);
+        } catch (IllegalArgumentException e) {
+            throw new JsonFormatException("APIKeyScopeRead: " + e.getMessage());
+        }
         return new Scope(project, environment);
     }
 

@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.permit.client.internal.StubServer;
 import io.permit.client.model.ApiKeyCreate;
@@ -22,6 +23,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import java.io.IOException;
+import java.util.List;
 
 @Timeout(60)
 class ApiKeysServiceTest {
@@ -98,6 +100,17 @@ class ApiKeysServiceTest {
     void getsKey() {
         assertHoldsSecret(apiKeys.get("a b"));
         assertEquals("GET /v2/api-key/a%20b HTTP/1.1", onlyLine());
+    }
+
+    @Test
+    void refusesTheIdThatLeadsToTheScopeOfTheKey() {
+        String message =
+                assertThrows(IllegalArgumentException.class, () -> apiKeys.get("scope"))
+                        .getMessage();
+        assertTrue(message.contains("getScope"), message);
+        assertEquals(List.of(), server.requests());
+        apiKeys.delete("scope");
+        assertEquals("DELETE /v2/api-key/scope HTTP/1.1", onlyLine());
     }
 
     @Test

@@ -44,6 +44,7 @@ record Model(
      * @param fallback a Java expression for the value when a reply leaves the field out, or null
      * @param print how the model's text form shows it
      * @param onlySomeCalls whether only some of the calls that return the class return it
+     * @param notBlank whether the builder refuses a blank text
      */
     record Field(
             String json,
@@ -56,7 +57,8 @@ record Model(
             boolean clears,
             String fallback,
             Print print,
-            boolean onlySomeCalls) {
+            boolean onlySomeCalls,
+            boolean notBlank) {
 
         /** Whether a value is always there once a reply is read. */
         boolean present() {

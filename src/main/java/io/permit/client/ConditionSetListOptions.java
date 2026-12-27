@@ -114,9 +114,10 @@ public final class ConditionSetListOptions {
          *
          * @param value the text
          * @return this builder
+         * @throws IllegalArgumentException if the text is blank
          */
         public Builder search(String value) {
-            search = Objects.requireNonNull(value, "search");
+            search = Arguments.notBlank("search", value);
             return this;
         }
 
@@ -125,9 +126,11 @@ public final class ConditionSetListOptions {
          *
          * @param value the type
          * @return this builder
+         * @throws IllegalArgumentException if the type is blank
          */
         public Builder type(ConditionSetType value) {
-            type = Objects.requireNonNull(value, "type");
+            Arguments.notBlank("type", Objects.requireNonNull(value, "type").value());
+            type = value;
             return this;
         }
 

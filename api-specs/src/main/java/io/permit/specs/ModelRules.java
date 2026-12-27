@@ -64,6 +64,7 @@ final class ModelRules {
     private final JsonObject names;
     private final JsonObject notes;
     private final JsonObject spelling;
+    private final Set<String> notBlank = new HashSet<>();
     private final Set<String> used = new HashSet<>();
     private final List<String> problems = new ArrayList<>();
 
@@ -82,6 +83,7 @@ final class ModelRules {
         names = document.getAsJsonObject("names");
         notes = document.getAsJsonObject("notes");
         spelling = document.getAsJsonObject("spelling");
+        document.getAsJsonArray("notBlank").forEach(field -> notBlank.add(field.getAsString()));
         Set<String> classes = new HashSet<>();
         for (JsonElement element : document.getAsJsonArray("models")) {
             JsonObject row = element.getAsJsonObject();
@@ -263,6 +265,12 @@ final class ModelRules {
         return notes.has(key) ? Json.text(notes, key) : "";
     }
 
+    /** Returns whether a builder refuses a blank text for a field. */
+    boolean notBlank(String field) {
+        used.add(field);
+        return notBlank.contains(field);
+    }
+
     /** Returns whether only some of the calls that return the class of a schema return a field. */
     boolean onlySomeCallsReturn(String schema, String json) {
         return shared().values().stream()
@@ -294,7 +302,8 @@ final class ModelRules {
                         fields.keySet(),
                         names.keySet(),
                         notes.keySet(),
-                        spelling.keySet())) {
+                        spelling.keySet(),
+                        notBlank)) {
             for (String row : rows) {
                 if (!used.contains(row)) {
                     all.add("models.json has a row for " + row + ", which no model uses.");

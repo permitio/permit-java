@@ -218,11 +218,17 @@ public final class ResourceInstancesService {
      * @return the instance
      * @throws IllegalArgumentException if the instance is blank, is {@code .} or {@code ..}, also
      *     as a part between backslashes, or holds a character that a path cannot hold, such as a
-     *     slash
+     *     slash. Also if it is {@code detailed}, which leads to {@link #listDetailed()}. Name an
+     *     instance with this key by its resource too, such as {@code document:detailed}.
      * @throws NotFoundException if there is no such instance
      * @throws PermitException if the call fails
      */
     public ResourceInstanceRead get(String instance) {
+        if ("detailed".equals(instance)) {
+            throw new IllegalArgumentException(
+                    "The API does not read detailed as an instance. Name the instance by its"
+                            + " resource too, such as document:detailed.");
+        }
         return facts.call(
                 Call.inScope(GET, instance), ModelAccess.codecs().decodeResourceInstanceRead());
     }

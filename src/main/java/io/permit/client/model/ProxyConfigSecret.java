@@ -18,6 +18,9 @@ import java.util.function.Supplier;
  * {@link AuthMechanism#HEADERS} for {@link #headers}. A text that was read from a proxy config does
  * not say if it is a token or a user name and password. To create a proxy config with it, also set
  * the auth mechanism that was read.
+ *
+ * <p>A proxy config is never sent with a secret that has no credential in it. For a proxy config
+ * without a credential, clear the secret and the auth mechanism.
  */
 public final class ProxyConfigSecret {
     /** The API gives this in place of a credential, and keeps the stored one if it gets this. */
@@ -43,27 +46,32 @@ public final class ProxyConfigSecret {
      *
      * @param token the token
      * @return the credential
+     * @throws IllegalArgumentException if the token is blank
      */
     public static ProxyConfigSecret bearer(String token) {
         return new ProxyConfigSecret(
-                Objects.requireNonNull(token, "token"), null, AuthMechanism.BEARER);
+                        Objects.requireNonNull(token, "token"), null, AuthMechanism.BEARER)
+                .withCredential();
     }
 
     /**
-     * Returns a user name and a password.
+     * Returns a user name and a password. One of them can be empty, because some services take a
+     * key as the user name or as the password alone.
      *
      * @param username the user name, which cannot hold a colon
      * @param password the password
      * @return the credential
+     * @throws IllegalArgumentException if the user name holds a colon, or both are blank
      */
     public static ProxyConfigSecret basic(String username, String password) {
         if (username.contains(":")) {
             throw new IllegalArgumentException("username holds a colon");
         }
         return new ProxyConfigSecret(
-                username + ":" + Objects.requireNonNull(password, "password"),
-                null,
-                AuthMechanism.BASIC);
+                        username + ":" + Objects.requireNonNull(password, "password"),
+                        null,
+                        AuthMechanism.BASIC)
+                .withCredential();
     }
 
     /**
@@ -71,9 +79,31 @@ public final class ProxyConfigSecret {
      *
      * @param headers the values of the headers by name
      * @return the credential
+     * @throws IllegalArgumentException if there are no headers, or a value is blank
      */
     public static ProxyConfigSecret headers(Map<String, String> headers) {
+        return ofHeaders(headers).withCredential();
+    }
+
+    private static ProxyConfigSecret ofHeaders(Map<String, String> headers) {
         return new ProxyConfigSecret(null, JsonValues.copy(headers), AuthMechanism.HEADERS);
+    }
+
+    /** Returns this secret, or fails if there is no credential in it. */
+    private ProxyConfigSecret withCredential() {
+        String login = text.get();
+        Map<String, String> values = headers.get();
+        boolean blank =
+                values == null
+                        ? login == null || login.replaceFirst(":", "").isBlank()
+                        : values.isEmpty() || values.values().stream().anyMatch(String::isBlank);
+        if (blank) {
+            throw new IllegalArgumentException(
+                    "The secret of the proxy config is blank, has no headers or has a blank header."
+                            + " For a proxy config without a credential, call clearSecret and"
+                            + " clearAuthMechanism.");
+        }
+        return this;
     }
 
     /**
@@ -117,11 +147,12 @@ public final class ProxyConfigSecret {
     static ProxyConfigSecret read(JsonInput in) {
         return in.nextIsString()
                 ? new ProxyConfigSecret(in.string(), null, null)
-                : headers(in.read(JsonInput.map(JsonInput::string)));
+                : ofHeaders(in.read(JsonInput.map(JsonInput::string)));
     }
 
     static void write(JsonOutput out, ProxyConfigSecret secret) {
-        String text = secret.revealText();
+        // One that was read from a proxy config can have no credential.
+        String text = secret.withCredential().revealText();
         Map<String, String> headers = secret.revealHeaders();
         if (text != null) {
             out.string(text);

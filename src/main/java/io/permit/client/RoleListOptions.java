@@ -114,9 +114,10 @@ public final class RoleListOptions {
          *
          * @param value the text
          * @return this builder
+         * @throws IllegalArgumentException if the text is blank
          */
         public Builder search(String value) {
-            search = Objects.requireNonNull(value, "search");
+            search = Arguments.notBlank("search", value);
             return this;
         }
 

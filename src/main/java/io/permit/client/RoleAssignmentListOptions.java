@@ -165,7 +165,7 @@ public final class RoleAssignmentListOptions {
          * @throws IllegalArgumentException if a user is blank
          */
         public Builder users(List<String> values) {
-            users = texts("users", values);
+            users = Arguments.texts("users", values);
             return this;
         }
 
@@ -178,7 +178,7 @@ public final class RoleAssignmentListOptions {
          * @throws IllegalArgumentException if a role is blank
          */
         public Builder roles(List<String> values) {
-            roles = texts("roles", values);
+            roles = Arguments.texts("roles", values);
             return this;
         }
 
@@ -191,7 +191,7 @@ public final class RoleAssignmentListOptions {
          * @throws IllegalArgumentException if a tenant is blank
          */
         public Builder tenants(List<String> values) {
-            tenants = texts("tenants", values);
+            tenants = Arguments.texts("tenants", values);
             return this;
         }
 
@@ -242,12 +242,6 @@ public final class RoleAssignmentListOptions {
          */
         public RoleAssignmentListOptions build() {
             return new RoleAssignmentListOptions(this);
-        }
-
-        private static List<String> texts(String name, List<String> values) {
-            List<String> copy = List.copyOf(values);
-            copy.forEach(value -> Arguments.notBlank(name, value));
-            return copy;
         }
     }
 }

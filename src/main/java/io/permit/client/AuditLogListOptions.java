@@ -13,6 +13,9 @@ import java.util.Objects;
 
 /** Which audit logs to list, and which page of them. */
 public final class AuditLogListOptions {
+    /** The end of the year 9999. The API filters by time only if it gets a start and an end. */
+    private static final Instant LAST = Instant.ofEpochSecond(253402300799L);
+
     private final ListOptions page;
     private final @Nullable String pdpId;
     private final List<String> users;
@@ -112,7 +115,7 @@ public final class AuditLogListOptions {
     /**
      * Returns the start of the time range.
      *
-     * @return the start, or null for all times
+     * @return the start, or null for no start
      */
     public @Nullable Instant from() {
         return from;
@@ -121,7 +124,7 @@ public final class AuditLogListOptions {
     /**
      * Returns the end of the time range.
      *
-     * @return the end, or null for all times
+     * @return the end, or null for no end
      */
     public @Nullable Instant to() {
         return to;
@@ -138,6 +141,8 @@ public final class AuditLogListOptions {
 
     /** Returns the filters as query parameters. The page is not among them. */
     Query query() {
+        Instant start = from == null && to != null ? Instant.EPOCH : from;
+        Instant end = to == null && from != null ? LAST : to;
         return new Query()
                 .add("pdp_id", pdpId)
                 .addAll("users", users)
@@ -145,8 +150,8 @@ public final class AuditLogListOptions {
                 .addAll("resources", resources)
                 .add("tenant", tenant)
                 .add("action", action)
-                .add("timestamp_from", from == null ? null : seconds(from.getEpochSecond()))
-                .add("timestamp_to", to == null ? null : seconds(endSecond(to)))
+                .add("timestamp_from", start == null ? null : seconds(start.getEpochSecond()))
+                .add("timestamp_to", end == null ? null : seconds(endSecond(end)))
                 .add("query", queryType == null ? null : queryType.value());
     }
 
@@ -217,9 +222,10 @@ public final class AuditLogListOptions {
          *
          * @param value the ID of the PDP configuration
          * @return this builder
+         * @throws IllegalArgumentException if the ID is blank
          */
         public Builder pdpId(String value) {
-            pdpId = Objects.requireNonNull(value, "pdpId");
+            pdpId = Arguments.notBlank("pdpId", value);
             return this;
         }
 
@@ -235,9 +241,10 @@ public final class AuditLogListOptions {
          *
          * @param value the key, the email or the name of each user, in full
          * @return this builder
+         * @throws IllegalArgumentException if a user is blank
          */
         public Builder users(Collection<String> value) {
-            users = List.copyOf(value);
+            users = Arguments.texts("users", value);
             return this;
         }
 
@@ -258,9 +265,10 @@ public final class AuditLogListOptions {
          *
          * @param value the key of each resource type, such as {@code document}
          * @return this builder
+         * @throws IllegalArgumentException if a resource type is blank
          */
         public Builder resources(Collection<String> value) {
-            resources = List.copyOf(value);
+            resources = Arguments.texts("resources", value);
             return this;
         }
 
@@ -269,9 +277,10 @@ public final class AuditLogListOptions {
          *
          * @param value the key of the tenant
          * @return this builder
+         * @throws IllegalArgumentException if the key is blank
          */
         public Builder tenant(String value) {
-            tenant = Objects.requireNonNull(value, "tenant");
+            tenant = Arguments.notBlank("tenant", value);
             return this;
         }
 
@@ -286,9 +295,10 @@ public final class AuditLogListOptions {
          *
          * @param value the key of the action
          * @return this builder
+         * @throws IllegalArgumentException if the key is blank
          */
         public Builder action(String value) {
-            action = Objects.requireNonNull(value, "action");
+            action = Arguments.notBlank("action", value);
             return this;
         }
 
@@ -302,11 +312,31 @@ public final class AuditLogListOptions {
          * @throws IllegalArgumentException if the end is before the start
          */
         public Builder between(Instant start, Instant end) {
-            if (end.isBefore(start)) {
-                throw new IllegalArgumentException("The end is before the start");
-            }
+            checkOrder(start, end);
             from = start;
             to = end;
+            return this;
+        }
+
+        /**
+         * Lists only decisions from a time on. Without {@link #to}, the time range has no end.
+         *
+         * @param value the start of the range, which is moved back as {@link #between} says
+         * @return this builder
+         */
+        public Builder from(Instant value) {
+            from = Objects.requireNonNull(value, "from");
+            return this;
+        }
+
+        /**
+         * Lists only decisions up to a time. Without {@link #from}, the time range has no start.
+         *
+         * @param value the end of the range, which is moved on as {@link #between} says
+         * @return this builder
+         */
+        public Builder to(Instant value) {
+            to = Objects.requireNonNull(value, "to");
             return this;
         }
 
@@ -316,9 +346,11 @@ public final class AuditLogListOptions {
          *
          * @param value the kind of query, or {@link AuditLogQueryType#NONE} for every kind
          * @return this builder
+         * @throws IllegalArgumentException if the kind is blank
          */
         public Builder queryType(AuditLogQueryType value) {
-            queryType = Objects.requireNonNull(value, "queryType");
+            Arguments.notBlank("queryType", Objects.requireNonNull(value, "queryType").value());
+            queryType = value;
             return this;
         }
 
@@ -326,9 +358,17 @@ public final class AuditLogListOptions {
          * Returns the options.
          *
          * @return the options
+         * @throws IllegalArgumentException if the end of the time range is before the start
          */
         public AuditLogListOptions build() {
+            if (from != null && to != null) checkOrder(from, to);
             return new AuditLogListOptions(this);
+        }
+
+        private static void checkOrder(Instant start, Instant end) {
+            if (end.isBefore(start)) {
+                throw new IllegalArgumentException("The end is before the start");
+            }
         }
     }
 }

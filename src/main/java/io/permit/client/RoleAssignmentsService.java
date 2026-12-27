@@ -254,7 +254,8 @@ public final class RoleAssignmentsService {
      * Removes a role from a user. This call can wait, see {@link #waitForSync(Duration)}.
      *
      * @param assignment the assignment to remove
-     * @throws NotFoundException if the user does not have this role there
+     * @throws NotFoundException if the user does not have this role there, for example because an
+     *     earlier attempt of this call removed it, see {@link RetryPolicy}
      * @throws PermitException if the call fails
      */
     public void unassign(RoleAssignmentRemove assignment) {

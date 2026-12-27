@@ -48,6 +48,10 @@ public class PermitApiException extends PermitException {
      * Returns the API's description of the error. It is made safe for a log: credentials are
      * removed, line breaks become spaces, and a long text is cut after about 1000 characters.
      *
+     * <p>With status 400 from {@link UserInvitesService#approve}, this and {@link
+     * #additionalInfo()} can hold the email address of a person, so do not log them. The message of
+     * this exception leaves the description out then.
+     *
      * @return the description, or null if the reply has none
      */
     public final @Nullable String detail() {
@@ -83,7 +87,11 @@ public class PermitApiException extends PermitException {
         return additionalInfo;
     }
 
-    /** What a public exception keeps of an error reply, cleaned of credentials. */
+    /**
+     * What a public exception keeps of an error reply, cleaned of credentials.
+     *
+     * @param isPrivate whether the detail can hold personal data, so that the message leaves it out
+     */
     record Reply(
             String operation,
             int status,
@@ -91,11 +99,12 @@ public class PermitApiException extends PermitException {
             @Nullable String detail,
             @Nullable String requestId,
             @Nullable Object additionalInfo,
-            @Nullable String hint) {
+            @Nullable String hint,
+            boolean isPrivate) {
         String summary() {
             StringBuilder text = new StringBuilder("status ").append(status);
             if (code != null) text.append(' ').append(code);
-            if (detail != null) text.append(": ").append(detail);
+            if (detail != null && !isPrivate) text.append(": ").append(detail);
             if (requestId != null) text.append(" (request ").append(requestId).append(')');
             if (hint != null) text.append(". ").append(hint);
             return text.toString();

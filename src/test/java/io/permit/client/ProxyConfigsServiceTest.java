@@ -23,6 +23,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
+import org.junit.jupiter.api.function.Executable;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -284,6 +285,56 @@ class ProxyConfigsServiceTest {
         proxyConfigs.create(
                 stripe().secret(read.secret()).authMechanism(read.authMechanism()).build());
         assertTrue(server.requests().get(1).body().contains("\"auth_mechanism\":\"Basic\""));
+    }
+
+    @Test
+    void refusesASecretWithoutACredential() {
+        for (Executable secret :
+                List.<Executable>of(
+                        () -> ProxyConfigSecret.bearer(""),
+                        () -> ProxyConfigSecret.bearer("  "),
+                        () -> ProxyConfigSecret.basic("", ""),
+                        () -> ProxyConfigSecret.basic("  ", "  "),
+                        () -> ProxyConfigSecret.headers(Map.of()),
+                        () -> ProxyConfigSecret.headers(Map.of("X-Region", "eu", "X-Key", "")),
+                        () -> ProxyConfigSecret.headers(Map.of("X-Key", "  ")))) {
+            String message = assertThrows(IllegalArgumentException.class, secret).getMessage();
+            assertTrue(message.contains("clearSecret"), message);
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(
+            strings = {
+                "\"\"",
+                "\"  \"",
+                "\":\"",
+                "\"  :  \"",
+                "{}",
+                "{\"X-Region\": \"eu\", \"X-Key\": \"\"}",
+                "{\"X-Key\": \"  \"}"
+            })
+    void sendsNoSecretWithoutACredentialThatWasRead(String json) {
+        AuthMechanism mechanism =
+                json.startsWith("{") ? AuthMechanism.HEADERS : AuthMechanism.BASIC;
+        server.then(reply(200, config(mechanism, json)));
+        ProxyConfigRead read = proxyConfigs.get("stripe");
+        ProxyConfigCreate create =
+                stripe().secret(read.secret()).authMechanism(read.authMechanism()).build();
+        ProxyConfigUpdate update = ProxyConfigUpdate.builder().secret(read.secret()).build();
+        assertThrows(IllegalArgumentException.class, () -> proxyConfigs.create(create));
+        assertThrows(IllegalArgumentException.class, () -> proxyConfigs.update("stripe", update));
+        assertEquals(1, server.requests().size());
+    }
+
+    @Test
+    void sendsAUserNameOrAPasswordAlone() {
+        for (ProxyConfigSecret secret :
+                List.of(ProxyConfigSecret.basic("key", ""), ProxyConfigSecret.basic("", "key"))) {
+            proxyConfigs.update("stripe", ProxyConfigUpdate.builder().secret(secret).build());
+        }
+        assertTrue(server.requests().get(0).body().contains("\"secret\":\"key:\""));
+        assertTrue(server.requests().get(1).body().contains("\"secret\":\":key\""));
     }
 
     @Test

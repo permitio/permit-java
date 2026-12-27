@@ -144,9 +144,12 @@ public final class UserListOptions {
          *
          * @param value the operator
          * @return this builder
+         * @throws IllegalArgumentException if the operator is blank
          */
         public Builder searchOperator(SearchOperator value) {
-            searchOperator = Objects.requireNonNull(value, "searchOperator");
+            Arguments.notBlank(
+                    "searchOperator", Objects.requireNonNull(value, "searchOperator").value());
+            searchOperator = value;
             return this;
         }
 

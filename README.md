@@ -43,7 +43,7 @@ Add the repository and the dependency to `pom.xml`:
   <dependency>
     <groupId>io.permit</groupId>
     <artifactId>permit-java</artifactId>
-    <version>3.0.0</version>
+    <version>3.1.0</version>
   </dependency>
 </dependencies>
 ```
@@ -62,7 +62,7 @@ repositories {
 }
 
 dependencies {
-    implementation("io.permit:permit-java:3.0.0")
+    implementation("io.permit:permit-java:3.1.0")
 }
 ```
 
@@ -78,7 +78,7 @@ repositories {
 }
 
 dependencies {
-    implementation 'io.permit:permit-java:3.0.0'
+    implementation 'io.permit:permit-java:3.1.0'
 }
 ```
 

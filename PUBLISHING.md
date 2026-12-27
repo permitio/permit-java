@@ -33,6 +33,8 @@ Inspect the unsigned artifacts in `build/staging/io/permit/` and the API documen
 5. Publish a GitHub release. Name the tag after the version with no leading `v`, such as
    `3.1.0` or `3.1.0-rc.1`. Mark a release candidate as a prerelease. For a maintenance
    release, clear **Set as the latest release** if a newer version exists.
+   Never publish it before its commit is on `master`, or on the `release/*` branch, and `CI` is
+   green there: the workflow refuses such a release, and its version number may then be used up.
 
 ## What the workflow does
 

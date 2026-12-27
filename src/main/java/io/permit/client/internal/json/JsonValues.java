@@ -12,7 +12,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.function.UnaryOperator;
 
-/** Copies the values that a caller passes, so that a model cannot change after it is built. */
+/** Checks and copies the values that a caller passes, so that a model cannot change later. */
 public final class JsonValues {
     /** Values nested deeper than this are refused. */
     static final int MAX_DEPTH = 200;
@@ -27,6 +27,21 @@ public final class JsonValues {
     private JsonValues(String field, boolean stored) {
         this.field = field;
         this.stored = stored;
+    }
+
+    /**
+     * Returns a text unchanged, unless it is blank.
+     *
+     * @param field the name of the field, for the errors
+     * @param value the text
+     * @return the text
+     * @throws IllegalArgumentException if the text is empty or has only spaces
+     */
+    public static String notBlank(String field, String value) {
+        if (Objects.requireNonNull(value, field).isBlank()) {
+            throw new IllegalArgumentException(field + " is blank");
+        }
+        return value;
     }
 
     /**

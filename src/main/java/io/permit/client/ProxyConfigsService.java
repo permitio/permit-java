@@ -132,7 +132,8 @@ public final class ProxyConfigsService {
      * @param proxyConfig the proxy config to create
      * @return the new proxy config
      * @throws IllegalArgumentException if the secret is a text with a colon that was read from a
-     *     proxy config, and the auth mechanism is not set
+     *     proxy config, and the auth mechanism is not set. Also if the secret was read and has no
+     *     credential in it.
      * @throws ConflictException if there is a proxy config with the key
      * @throws ForbiddenException if the API key may not do this, or a policy guard protects the
      *     environment
@@ -168,7 +169,8 @@ public final class ProxyConfigsService {
      * @param update the fields to change
      * @return the changed proxy config
      * @throws IllegalArgumentException if the key is blank, is {@code .} or {@code ..}, also as a
-     *     part between backslashes, or holds a character that a path cannot hold, such as a slash
+     *     part between backslashes, or holds a character that a path cannot hold, such as a slash.
+     *     Also if the secret was read from a proxy config and has no credential in it.
      * @throws NotFoundException if there is no such proxy config
      * @throws ForbiddenException if the API key may not do this, or a policy guard protects the
      *     environment

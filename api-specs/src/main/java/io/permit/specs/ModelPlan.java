@@ -401,6 +401,10 @@ final class ModelPlan {
         if (use.request && type != null && type.name().contains("Instant")) {
             rules.problem(path + " is a time in a request, which the SDK does not write yet.");
         }
+        boolean notBlank = rules.notBlank(path);
+        if (notBlank && !(use.request && type != null && type.name().equals("String"))) {
+            rules.problem(path + " is in notBlank of models.json, and is no text of a request.");
+        }
         boolean redacted = isRedacted(path, json, definition);
         // Any other row of the field itself has decided about its content.
         if ((kind == null || kind.equals("object")) && (any || hasAnyContent(type))) {
@@ -418,7 +422,8 @@ final class ModelPlan {
                 use.request && cleared.contains(path),
                 any || !use.reply ? null : fallback(path, definition, type),
                 redacted ? Model.Print.REDACTED : Model.Print.VALUE,
-                rules.onlySomeCallsReturn(schema, json));
+                rules.onlySomeCallsReturn(schema, json),
+                notBlank);
     }
 
     private boolean isRedacted(String path, String json, JsonObject definition) {

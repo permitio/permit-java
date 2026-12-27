@@ -470,6 +470,40 @@ class PermitTest {
         assertEquals(new Scope("p", "e"), permit.getScope());
     }
 
+    @ParameterizedTest
+    @ValueSource(
+            strings = {
+                "{\"project_id\":\"p\",\"environment_id\":\"e\"}",
+                "{\"organization_id\":\"\",\"project_id\":\"p\",\"environment_id\":\"e\"}",
+                "{\"organization_id\":\"o\",\"environment_id\":\"e\"}",
+                "{\"organization_id\":\"o\",\"project_id\":null,\"environment_id\":\"e\"}",
+                "{\"organization_id\":\"o\",\"project_id\":\"\",\"environment_id\":\"e\"}",
+                "{\"organization_id\":\"o\",\"project_id\":\" \"}",
+                "{\"organization_id\":\"o\",\"project_id\":\"p\",\"environment_id\":\"\"}",
+                "{\"organization_id\":\"o\",\"project_id\":\"a/b\",\"environment_id\":\"e\"}",
+            })
+    void doesNotKeepAScopeThatNoCallCanUse(String scope) {
+        server.then(reply(200, scope), reply(200, SCOPE));
+        UnexpectedResponseException refused =
+                assertThrows(UnexpectedResponseException.class, () -> getItem(permit));
+        assertEquals("get_api_key_scope", refused.operation());
+        assertFalse(refused.getMessage().contains("a/b"), refused.getMessage());
+        getItem(permit);
+        assertEquals(new Scope("p", "e"), permit.getScope());
+        assertEquals(List.of(LOOKUP, LOOKUP, "GET /v2/p/e/items/i HTTP/1.1"), lines());
+    }
+
+    @Test
+    void readsTheScopeOfAKeyForAnOrganizationOrAProject() {
+        server.then(
+                reply(200, "{\"organization_id\":\"o\",\"environment_id\":null}"),
+                reply(200, "{\"organization_id\":\"o\",\"project_id\":\"p\"}"));
+        assertEquals(new Scope(null, null), permit.getScope());
+        try (Permit client = builder().build()) {
+            assertEquals(new Scope("p", null), client.getScope());
+        }
+    }
+
     private List<CompletableFuture<Void>> callsDuringLookup(int count) throws Exception {
         List<CompletableFuture<Void>> calls = new ArrayList<>();
         calls.add(CompletableFuture.runAsync(() -> getItem(permit), command -> start(command)));

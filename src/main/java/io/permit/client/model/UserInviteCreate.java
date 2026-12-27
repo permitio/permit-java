@@ -2,6 +2,7 @@
 package io.permit.client.model;
 
 import io.permit.client.internal.json.JsonOutput;
+import io.permit.client.internal.json.JsonValues;
 import io.permit.client.internal.json.ModelText;
 
 import org.jspecify.annotations.Nullable;
@@ -40,6 +41,7 @@ public final class UserInviteCreate {
      * @param tenantId the tenant ID. The tenant id of the user that is being invited.
      * @param status the status. The status of the user invite.
      * @return a builder
+     * @throws IllegalArgumentException if the tenant ID is blank
      */
     public static Builder builder(
             String email, String roleId, String tenantId, UserInviteStatus status) {
@@ -106,7 +108,7 @@ public final class UserInviteCreate {
         private Builder(String email, String roleId, String tenantId, UserInviteStatus status) {
             this.email = Objects.requireNonNull(email, "email");
             this.roleId = Objects.requireNonNull(roleId, "roleId");
-            this.tenantId = Objects.requireNonNull(tenantId, "tenantId");
+            this.tenantId = JsonValues.notBlank("tenantId", tenantId);
             this.status = Objects.requireNonNull(status, "status");
         }
 
@@ -158,10 +160,10 @@ public final class UserInviteCreate {
          *
          * @param resourceInstanceId the resource instance ID
          * @return this builder
+         * @throws IllegalArgumentException if the resource instance ID is blank
          */
         public Builder resourceInstanceId(String resourceInstanceId) {
-            this.resourceInstanceId =
-                    Objects.requireNonNull(resourceInstanceId, "resourceInstanceId");
+            this.resourceInstanceId = JsonValues.notBlank("resourceInstanceId", resourceInstanceId);
             return this;
         }
 
